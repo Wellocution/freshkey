@@ -1,0 +1,20 @@
+[Unit]
+Description=freshkey rotation window
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=freshkey
+Group=freshkey
+EnvironmentFile=/etc/freshkey/runner.env
+WorkingDirectory=/var/lib/freshkey
+StateDirectory=freshkey
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=65min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ExecStart=/opt/freshkey/venv/bin/freshkey window --execute

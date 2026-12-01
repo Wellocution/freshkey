@@ -1,0 +1,116 @@
+{
+ "api": "aws-ssm",
+ "api_version": "2014-11-06",
+ "cli_service": "ssm",
+ "operations": {
+  "GetParameter": {
+   "cli": "get-parameter",
+   "cli_flags": {
+    "--name": "Name",
+    "--with-decryption": "WithDecryption"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "Name": {
+      "type": "string"
+     },
+     "WithDecryption": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "Name"
+    ],
+    "type": "object"
+   },
+   "python": "get_parameter"
+  },
+  "PutParameter": {
+   "cli": "put-parameter",
+   "cli_flags": {
+    "--allowed-pattern": "AllowedPattern",
+    "--data-type": "DataType",
+    "--description": "Description",
+    "--key-id": "KeyId",
+    "--name": "Name",
+    "--overwrite": "Overwrite",
+    "--policies": "Policies",
+    "--tags": "Tags",
+    "--tier": "Tier",
+    "--type": "Type",
+    "--value": "Value"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "AllowedPattern": {
+      "type": "string"
+     },
+     "DataType": {
+      "type": "string"
+     },
+     "Description": {
+      "type": "string"
+     },
+     "KeyId": {
+      "type": "string"
+     },
+     "Name": {
+      "type": "string"
+     },
+     "Overwrite": {
+      "type": "boolean"
+     },
+     "Policies": {
+      "type": "string"
+     },
+     "Tags": {
+      "items": {
+       "properties": {
+        "Key": {
+         "type": "string"
+        },
+        "Value": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "Key",
+        "Value"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "Tier": {
+      "enum": [
+       "Standard",
+       "Advanced",
+       "Intelligent-Tiering"
+      ],
+      "type": "string"
+     },
+     "Type": {
+      "enum": [
+       "String",
+       "StringList",
+       "SecureString"
+      ],
+      "type": "string"
+     },
+     "Value": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "Name",
+     "Value"
+    ],
+    "type": "object"
+   },
+   "python": "put_parameter"
+  }
+ },
+ "service": "ssm"
+}

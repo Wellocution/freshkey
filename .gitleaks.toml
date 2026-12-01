@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Invented test values that only look like tokens"
+paths = ['''(^|/)tests/[^/]+\.py$''']
+regexes = ['''ya29\.injected''']
+condition = "AND"
+
+[[allowlists]]
+description = "The AWS CLI release-signing key fingerprint is public"
+paths = ['''(^|/)deploy/container/Dockerfile$''']
+regexes = ['''FB5DB77FD5C118B80511ADA8A6310ACC4672475C''']
+condition = "AND"

@@ -1,0 +1,34 @@
+version: 2
+credentials:
+  - id: acme-api-token
+    locations: ["prod:/billing:ACME_API_TOKEN"]
+    vendor: acme
+    provider:
+      module: http_token
+      base_url: https://api.vendor.example
+      management_token: prod:/acme-admin:ACME_ADMIN_TOKEN
+      mint: {path: /v1/keys, body: {name: freshkey, scopes: [billing:write]}, value: data.secret, id: data.id}
+      verify: {path: /v1/me}
+      list: {path: /v1/keys, items: data, id: id}
+      revoke: {path: "/v1/keys/{id}"}
+    risk: R2
+    mechanism: custom
+    cadence: 7d
+    last_rotated: null
+    soak: 1d
+    copies_outside_store: []
+    consumers:
+      - kind: plain
+        name: billing deployment
+        pickup: restart
+        notes: "envFrom secretRef billing in deployment/billing"
+        pickups:
+          - kind: kubernetes-rollout
+            sources: ["prod:/billing:ACME_API_TOKEN"]
+            workload: deployment/billing
+            namespace: acme-prod
+            context: acme-prod
+    usage_signal: none; the key API reports no per-key use
+    verify: GET /v1/me with the new key
+    runbook: null
+    notes: ""

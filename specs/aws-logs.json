@@ -1,0 +1,114 @@
+{
+ "api": "aws-logs",
+ "api_version": "2014-03-28",
+ "cli_service": "logs",
+ "operations": {
+  "GetQueryResults": {
+   "cli": "get-query-results",
+   "cli_flags": {
+    "--max-items": "maxItems",
+    "--next-token": "nextToken",
+    "--query-id": "queryId"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "maxItems": {
+      "type": "integer"
+     },
+     "nextToken": {
+      "type": "string"
+     },
+     "queryId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "queryId"
+    ],
+    "type": "object"
+   },
+   "python": "get_query_results"
+  },
+  "StartQuery": {
+   "cli": "start-query",
+   "cli_flags": {
+    "--end-time": "endTime",
+    "--limit": "limit",
+    "--log-group-identifiers": "logGroupIdentifiers",
+    "--log-group-name": "logGroupName",
+    "--log-group-names": "logGroupNames",
+    "--query-language": "queryLanguage",
+    "--query-string": "queryString",
+    "--start-time": "startTime"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "endTime": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "logGroupIdentifiers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "logGroupName": {
+      "type": "string"
+     },
+     "logGroupNames": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "queryLanguage": {
+      "enum": [
+       "CWLI",
+       "SQL",
+       "PPL"
+      ],
+      "type": "string"
+     },
+     "queryString": {
+      "type": "string"
+     },
+     "startTime": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "endTime",
+     "queryString",
+     "startTime"
+    ],
+    "type": "object"
+   },
+   "python": "start_query"
+  },
+  "StopQuery": {
+   "cli": "stop-query",
+   "cli_flags": {
+    "--query-id": "queryId"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "queryId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "queryId"
+    ],
+    "type": "object"
+   },
+   "python": "stop_query"
+  }
+ },
+ "service": "logs"
+}

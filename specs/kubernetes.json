@@ -1,0 +1,846 @@
+{
+ "api": "kubernetes",
+ "operations": [
+  {
+   "body": null,
+   "content_types": null,
+   "id": "readCoreV1NamespacedSecret",
+   "method": "GET",
+   "path": "/api/v1/namespaces/{namespace}/secrets/{name}",
+   "query": {
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "apiVersion": {
+       "type": "string"
+      },
+      "data": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "immutable": {
+       "type": "boolean"
+      },
+      "kind": {
+       "type": "string"
+      },
+      "metadata": {
+       "properties": {
+        "annotations": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "creationTimestamp": {
+         "type": "string"
+        },
+        "deletionGracePeriodSeconds": {
+         "type": "integer"
+        },
+        "deletionTimestamp": {
+         "type": "string"
+        },
+        "finalizers": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "generateName": {
+         "type": "string"
+        },
+        "generation": {
+         "type": "integer"
+        },
+        "labels": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "managedFields": {
+         "items": {
+          "properties": {
+           "apiVersion": {
+            "type": "string"
+           },
+           "fieldsType": {
+            "type": "string"
+           },
+           "fieldsV1": {
+            "type": "object"
+           },
+           "manager": {
+            "type": "string"
+           },
+           "operation": {
+            "type": "string"
+           },
+           "subresource": {
+            "type": "string"
+           },
+           "time": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "name": {
+         "type": "string"
+        },
+        "namespace": {
+         "type": "string"
+        },
+        "ownerReferences": {
+         "items": {
+          "properties": {
+           "apiVersion": {
+            "type": "string"
+           },
+           "blockOwnerDeletion": {
+            "type": "boolean"
+           },
+           "controller": {
+            "type": "boolean"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "uid": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "apiVersion",
+           "kind",
+           "name",
+           "uid"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "resourceVersion": {
+         "type": "string"
+        },
+        "selfLink": {
+         "type": "string"
+        },
+        "uid": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "stringData": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "type": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "*/*"
+   ],
+   "id": "replaceCoreV1NamespacedSecret",
+   "method": "PUT",
+   "path": "/api/v1/namespaces/{namespace}/secrets/{name}",
+   "query": {
+    "dryRun": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldManager": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldValidation": {
+     "required": false,
+     "type": "string"
+    },
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": false,
+    "schema": {
+     "properties": {
+      "apiVersion": {
+       "type": "string"
+      },
+      "dryRun": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "gracePeriodSeconds": {
+       "type": "integer"
+      },
+      "ignoreStoreReadErrorWithClusterBreakingPotential": {
+       "type": "boolean"
+      },
+      "kind": {
+       "type": "string"
+      },
+      "orphanDependents": {
+       "type": "boolean"
+      },
+      "preconditions": {
+       "properties": {
+        "resourceVersion": {
+         "type": "string"
+        },
+        "uid": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "propagationPolicy": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "*/*"
+   ],
+   "id": "deleteCoreV1NamespacedSecret",
+   "method": "DELETE",
+   "path": "/api/v1/namespaces/{namespace}/secrets/{name}",
+   "query": {
+    "dryRun": {
+     "required": false,
+     "type": "string"
+    },
+    "gracePeriodSeconds": {
+     "required": false,
+     "type": "integer"
+    },
+    "ignoreStoreReadErrorWithClusterBreakingPotential": {
+     "required": false,
+     "type": "boolean"
+    },
+    "orphanDependents": {
+     "required": false,
+     "type": "boolean"
+    },
+    "pretty": {
+     "required": false,
+     "type": "string"
+    },
+    "propagationPolicy": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "apiVersion": {
+       "type": "string"
+      },
+      "data": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "immutable": {
+       "type": "boolean"
+      },
+      "kind": {
+       "type": "string"
+      },
+      "metadata": {
+       "properties": {
+        "annotations": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "creationTimestamp": {
+         "type": "string"
+        },
+        "deletionGracePeriodSeconds": {
+         "type": "integer"
+        },
+        "deletionTimestamp": {
+         "type": "string"
+        },
+        "finalizers": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "generateName": {
+         "type": "string"
+        },
+        "generation": {
+         "type": "integer"
+        },
+        "labels": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "managedFields": {
+         "items": {
+          "properties": {
+           "apiVersion": {
+            "type": "string"
+           },
+           "fieldsType": {
+            "type": "string"
+           },
+           "fieldsV1": {
+            "type": "object"
+           },
+           "manager": {
+            "type": "string"
+           },
+           "operation": {
+            "type": "string"
+           },
+           "subresource": {
+            "type": "string"
+           },
+           "time": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "name": {
+         "type": "string"
+        },
+        "namespace": {
+         "type": "string"
+        },
+        "ownerReferences": {
+         "items": {
+          "properties": {
+           "apiVersion": {
+            "type": "string"
+           },
+           "blockOwnerDeletion": {
+            "type": "boolean"
+           },
+           "controller": {
+            "type": "boolean"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "uid": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "apiVersion",
+           "kind",
+           "name",
+           "uid"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "resourceVersion": {
+         "type": "string"
+        },
+        "selfLink": {
+         "type": "string"
+        },
+        "uid": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "stringData": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "type": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "*/*"
+   ],
+   "id": "createCoreV1NamespacedSecret",
+   "method": "POST",
+   "path": "/api/v1/namespaces/{namespace}/secrets",
+   "query": {
+    "dryRun": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldManager": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldValidation": {
+     "required": false,
+     "type": "string"
+    },
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "listCoreV1NamespacedPod",
+   "method": "GET",
+   "path": "/api/v1/namespaces/{namespace}/pods",
+   "query": {
+    "allowWatchBookmarks": {
+     "required": false,
+     "type": "boolean"
+    },
+    "continue": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldSelector": {
+     "required": false,
+     "type": "string"
+    },
+    "labelSelector": {
+     "required": false,
+     "type": "string"
+    },
+    "limit": {
+     "required": false,
+     "type": "integer"
+    },
+    "pretty": {
+     "required": false,
+     "type": "string"
+    },
+    "resourceVersion": {
+     "required": false,
+     "type": "string"
+    },
+    "resourceVersionMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "sendInitialEvents": {
+     "required": false,
+     "type": "boolean"
+    },
+    "shardSelector": {
+     "required": false,
+     "type": "string"
+    },
+    "timeoutSeconds": {
+     "required": false,
+     "type": "integer"
+    },
+    "watch": {
+     "required": false,
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "readAppsV1NamespacedDeployment",
+   "method": "GET",
+   "path": "/apis/apps/v1/namespaces/{namespace}/deployments/{name}",
+   "query": {
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/apply-patch+cbor",
+    "application/apply-patch+yaml",
+    "application/json-patch+json",
+    "application/merge-patch+json",
+    "application/strategic-merge-patch+json"
+   ],
+   "id": "patchAppsV1NamespacedDeployment",
+   "method": "PATCH",
+   "path": "/apis/apps/v1/namespaces/{namespace}/deployments/{name}",
+   "query": {
+    "dryRun": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldManager": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldValidation": {
+     "required": false,
+     "type": "string"
+    },
+    "force": {
+     "required": false,
+     "type": "boolean"
+    },
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "readAppsV1NamespacedStatefulSet",
+   "method": "GET",
+   "path": "/apis/apps/v1/namespaces/{namespace}/statefulsets/{name}",
+   "query": {
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/apply-patch+cbor",
+    "application/apply-patch+yaml",
+    "application/json-patch+json",
+    "application/merge-patch+json",
+    "application/strategic-merge-patch+json"
+   ],
+   "id": "patchAppsV1NamespacedStatefulSet",
+   "method": "PATCH",
+   "path": "/apis/apps/v1/namespaces/{namespace}/statefulsets/{name}",
+   "query": {
+    "dryRun": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldManager": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldValidation": {
+     "required": false,
+     "type": "string"
+    },
+    "force": {
+     "required": false,
+     "type": "boolean"
+    },
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "apiVersion": {
+       "type": "string"
+      },
+      "kind": {
+       "type": "string"
+      },
+      "metadata": {
+       "properties": {
+        "annotations": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "creationTimestamp": {
+         "type": "string"
+        },
+        "deletionGracePeriodSeconds": {
+         "type": "integer"
+        },
+        "deletionTimestamp": {
+         "type": "string"
+        },
+        "finalizers": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "generateName": {
+         "type": "string"
+        },
+        "generation": {
+         "type": "integer"
+        },
+        "labels": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "managedFields": {
+         "items": {
+          "properties": {
+           "apiVersion": {
+            "type": "string"
+           },
+           "fieldsType": {
+            "type": "string"
+           },
+           "fieldsV1": {
+            "type": "object"
+           },
+           "manager": {
+            "type": "string"
+           },
+           "operation": {
+            "type": "string"
+           },
+           "subresource": {
+            "type": "string"
+           },
+           "time": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "name": {
+         "type": "string"
+        },
+        "namespace": {
+         "type": "string"
+        },
+        "ownerReferences": {
+         "items": {
+          "properties": {
+           "apiVersion": {
+            "type": "string"
+           },
+           "blockOwnerDeletion": {
+            "type": "boolean"
+           },
+           "controller": {
+            "type": "boolean"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "uid": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "apiVersion",
+           "kind",
+           "name",
+           "uid"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "resourceVersion": {
+         "type": "string"
+        },
+        "selfLink": {
+         "type": "string"
+        },
+        "uid": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "spec": {
+       "properties": {
+        "nonResourceAttributes": {
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "verb": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "resourceAttributes": {
+         "properties": {
+          "fieldSelector": {
+           "properties": {
+            "rawSelector": {
+             "type": "string"
+            },
+            "requirements": {
+             "items": {},
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "group": {
+           "type": "string"
+          },
+          "labelSelector": {
+           "properties": {
+            "rawSelector": {
+             "type": "string"
+            },
+            "requirements": {
+             "items": {},
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "name": {
+           "type": "string"
+          },
+          "namespace": {
+           "type": "string"
+          },
+          "resource": {
+           "type": "string"
+          },
+          "subresource": {
+           "type": "string"
+          },
+          "verb": {
+           "type": "string"
+          },
+          "version": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       },
+       "type": "object"
+      },
+      "status": {
+       "properties": {
+        "allowed": {
+         "type": "boolean"
+        },
+        "denied": {
+         "type": "boolean"
+        },
+        "evaluationError": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "allowed"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "spec"
+     ],
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "*/*"
+   ],
+   "id": "createAuthorizationV1SelfSubjectAccessReview",
+   "method": "POST",
+   "path": "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews",
+   "query": {
+    "dryRun": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldManager": {
+     "required": false,
+     "type": "string"
+    },
+    "fieldValidation": {
+     "required": false,
+     "type": "string"
+    },
+    "pretty": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  }
+ ],
+ "version": "v1.37.3"
+}

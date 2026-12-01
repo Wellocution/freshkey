@@ -1,0 +1,18 @@
+{
+ "api": "aws-sts",
+ "api_version": "2011-06-15",
+ "cli_service": "sts",
+ "operations": {
+  "GetCallerIdentity": {
+   "cli": "get-caller-identity",
+   "cli_flags": {},
+   "cli_outfile": false,
+   "input": {
+    "properties": {},
+    "type": "object"
+   },
+   "python": "get_caller_identity"
+  }
+ },
+ "service": "sts"
+}

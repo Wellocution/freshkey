@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: freshkey
+  namespace: freshkey
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::<account-id>:role/freshkey-runner
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freshkey-state
+  namespace: freshkey
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: freshkey-window
+  namespace: freshkey
+spec:
+  schedule: "0 6,18 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3900
+      template:
+        spec:
+          serviceAccountName: freshkey
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: window
+              image: registry.example.com/freshkey:<version>@sha256:<digest>
+              args: ["window", "--execute"]
+              env:
+                - name: ROTATION_JOURNAL
+                  value: s3://acme-freshkey-journal/journal.jsonl
+                - name: AWS_REGION
+                  value: us-east-1
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: config
+                  mountPath: /etc/freshkey
+                  readOnly: true
+                - name: state
+                  mountPath: /var/lib/freshkey
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: config
+              configMap:
+                name: freshkey-config
+            - name: state
+              persistentVolumeClaim:
+                claimName: freshkey-state
+            - name: tmp
+              emptyDir: {}

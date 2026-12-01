@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freshkey.dev/schema/registry-v2.json",
+  "title": "freshkey registry, version 2",
+  "description": "Credentials, where each lives, who reads it and how a rotation proves each reader moved. Provider blocks, consumer item fields beyond kind and pickup, and x- blocks are open: the plugin that owns each validates it.",
+  "type": "object",
+  "required": ["version", "credentials"],
+  "properties": {
+    "version": {"const": 2},
+    "not_secret": {
+      "type": "object",
+      "properties": {"keys": {"type": "array", "items": {"type": "string", "minLength": 1}}},
+      "additionalProperties": false
+    },
+    "volatile_keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["location", "reason"],
+        "properties": {"location": {"$ref": "#/$defs/location"}, "reason": {"$ref": "#/$defs/nonblank"}},
+        "additionalProperties": false
+      }
+    },
+    "credentials": {"type": "array", "items": {"$ref": "#/$defs/entry"}},
+    "planned_credentials": {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+  },
+  "patternProperties": {"^x-[a-z0-9-]+$": {"type": "object"}},
+  "additionalProperties": false,
+  "$defs": {
+    "nonblank": {"type": "string", "pattern": "\\S"},
+    "duration": {"type": "string", "pattern": "^\\d+(m|h|d)$"},
+    "days": {"type": "string", "pattern": "^\\d+d$"},
+    "location": {
+      "type": "string",
+      "pattern": "^(?:[a-z][a-z0-9_-]*:)?[a-z][a-z0-9_-]*:/(?:[^/:\\s]+(?:/[^/:\\s]+)*)?:[A-Za-z0-9_.-]+$"
+    },
+    "pickup": {"enum": ["sync-redeploy", "redeploy", "restart", "next-run", "app-release", "unknown"]},
+    "signal": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {"kind": {"$ref": "#/$defs/nonblank"}}
+    },
+    "pickupTarget": {
+      "type": "object",
+      "required": ["kind", "sources"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/nonblank"},
+        "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/location"}}
+      }
+    },
+    "consumer": {
+      "type": "object",
+      "required": ["kind", "pickup"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/nonblank"},
+        "pickup": {"$ref": "#/$defs/pickup"},
+        "name": {"$ref": "#/$defs/nonblank"},
+        "notes": {"type": "string"},
+        "signals": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/signal"}},
+        "pickups": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/pickupTarget"}}
+      }
+    },
+    "provider": {
+      "type": "object",
+      "properties": {"module": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}}
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "id", "locations", "vendor", "risk", "mechanism", "cadence", "last_rotated",
+        "copies_outside_store", "consumers", "usage_signal", "verify", "runbook", "notes"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9/_.-]*$"},
+        "locations": {"type": "array", "items": {"$ref": "#/$defs/location"}},
+        "vendor": {"$ref": "#/$defs/nonblank"},
+        "provider": {"$ref": "#/$defs/provider"},
+        "risk": {"$ref": "#/$defs/nonblank"},
+        "mechanism": {"enum": ["custom", "browser-manual", "manual", "eliminate", "never", "not-secret", "store-native"]},
+        "cadence": {"oneOf": [{"$ref": "#/$defs/days"}, {"type": "null"}]},
+        "last_rotated": {"oneOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+        "soak": {"$ref": "#/$defs/duration"},
+        "delete_after": {"$ref": "#/$defs/duration"},
+        "copies_outside_store": {"oneOf": [{"type": "array", "items": {"type": "string"}}, {"const": "unknown"}]},
+        "consumers": {"oneOf": [{"type": "array", "items": {"$ref": "#/$defs/consumer"}}, {"const": "unknown"}]},
+        "usage_signal": {"type": "string"},
+        "verify": {"type": "string"},
+        "runbook": {"oneOf": [{"type": "string", "pattern": "^[^#\\s]+(#[a-z0-9-]+)?$"}, {"type": "null"}]},
+        "notes": {"type": "string"},
+        "overlap": {"enum": ["none", "partial", "unverified"]},
+        "hold": {"$ref": "#/$defs/nonblank"},
+        "window_enrolled": {"type": "boolean"},
+        "keep_previous": {"type": "integer", "minimum": 1},
+        "planned_previous": {"type": "boolean"}
+      },
+      "patternProperties": {"^x-[a-z0-9-]+$": {"type": "object"}},
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"mechanism": {"enum": ["never", "not-secret", "eliminate"]}}},
+          "then": {"properties": {"cadence": {"type": "null"}}},
+          "else": {"properties": {"cadence": {"$ref": "#/$defs/days"}}}
+        },
+        {
+          "if": {"properties": {"mechanism": {"const": "store-native"}}, "required": ["mechanism"]},
+          "then": {
+            "required": ["provider"],
+            "properties": {
+              "provider": {
+                "required": ["module", "store", "rotation", "rotated"],
+                "properties": {
+                  "module": {"const": "store_native"},
+                  "store": {"$ref": "#/$defs/nonblank"},
+                  "rotation": {"$ref": "#/$defs/nonblank"},
+                  "rotated": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/location"}}
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

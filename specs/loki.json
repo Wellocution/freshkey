@@ -1,0 +1,31 @@
+{
+ "api": "loki",
+ "operations": [
+  {
+   "body": null,
+   "content_types": null,
+   "id": "GET /loki/api/v1/query",
+   "method": "GET",
+   "path": "/loki/api/v1/query",
+   "query": {
+    "direction": {
+     "required": false,
+     "type": "string"
+    },
+    "limit": {
+     "required": false,
+     "type": "string"
+    },
+    "query": {
+     "required": true,
+     "type": "string"
+    },
+    "time": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  }
+ ],
+ "version": "v3.7.11"
+}

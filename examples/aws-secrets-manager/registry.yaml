@@ -1,0 +1,22 @@
+version: 2
+credentials:
+  - id: aws-ci-deployer
+    locations:
+      - "prod:/ci-deployer:AWS_ACCESS_KEY_ID"
+      - "prod:/ci-deployer:AWS_SECRET_ACCESS_KEY"
+    vendor: aws
+    provider:
+      module: aws_iam_access_key
+      iam_user: ci-deployer
+    risk: R2
+    mechanism: custom
+    cadence: 7d
+    last_rotated: null
+    soak: 1d
+    copies_outside_store: []
+    consumers:
+      - {kind: plain, name: nightly deploy job, pickup: next-run, notes: "reads the secret at the start of every run"}
+    usage_signal: IAM access key last used
+    verify: sts get-caller-identity with the new key returns the same user
+    runbook: null
+    notes: ""

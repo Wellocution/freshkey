@@ -1,0 +1,277 @@
+{
+ "api": "aws-iam",
+ "api_version": "2010-05-08",
+ "cli_service": "iam",
+ "operations": {
+  "CreateAccessKey": {
+   "cli": "create-access-key",
+   "cli_flags": {
+    "--user-name": "UserName"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "UserName": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "python": "create_access_key"
+  },
+  "DeleteAccessKey": {
+   "cli": "delete-access-key",
+   "cli_flags": {
+    "--access-key-id": "AccessKeyId",
+    "--user-name": "UserName"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "AccessKeyId": {
+      "type": "string"
+     },
+     "UserName": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "AccessKeyId"
+    ],
+    "type": "object"
+   },
+   "python": "delete_access_key"
+  },
+  "GetAccessKeyLastUsed": {
+   "cli": "get-access-key-last-used",
+   "cli_flags": {
+    "--access-key-id": "AccessKeyId"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "AccessKeyId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "AccessKeyId"
+    ],
+    "type": "object"
+   },
+   "python": "get_access_key_last_used"
+  },
+  "ListAccessKeys": {
+   "cli": "list-access-keys",
+   "cli_flags": {
+    "--marker": "Marker",
+    "--max-items": "MaxItems",
+    "--user-name": "UserName"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "Marker": {
+      "type": "string"
+     },
+     "MaxItems": {
+      "type": "integer"
+     },
+     "UserName": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "python": "list_access_keys"
+  },
+  "SimulatePrincipalPolicy": {
+   "cli": "simulate-principal-policy",
+   "cli_flags": {
+    "--action-names": "ActionNames",
+    "--caller-arn": "CallerArn",
+    "--context-entries": "ContextEntries",
+    "--marker": "Marker",
+    "--max-items": "MaxItems",
+    "--permissions-boundary-policy-input-list": "PermissionsBoundaryPolicyInputList",
+    "--policy-exclusion-list": "PolicyExclusionList",
+    "--policy-input-list": "PolicyInputList",
+    "--policy-source-arn": "PolicySourceArn",
+    "--resource-arns": "ResourceArns",
+    "--resource-handling-option": "ResourceHandlingOption",
+    "--resource-owner": "ResourceOwner",
+    "--resource-policy": "ResourcePolicy"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "ActionNames": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "CallerArn": {
+      "type": "string"
+     },
+     "ContextEntries": {
+      "items": {
+       "properties": {
+        "ContextKeyName": {
+         "type": "string"
+        },
+        "ContextKeyType": {
+         "enum": [
+          "string",
+          "stringList",
+          "numeric",
+          "numericList",
+          "boolean",
+          "booleanList",
+          "ip",
+          "ipList",
+          "binary",
+          "binaryList",
+          "date",
+          "dateList"
+         ],
+         "type": "string"
+        },
+        "ContextKeyValues": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "Marker": {
+      "type": "string"
+     },
+     "MaxItems": {
+      "type": "integer"
+     },
+     "PermissionsBoundaryPolicyInputList": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "PolicyExclusionList": {
+      "items": {
+       "properties": {
+        "InlinePolicyIdentifier": {
+         "properties": {
+          "AttachmentName": {
+           "type": "string"
+          },
+          "AttachmentType": {
+           "enum": [
+            "user",
+            "group",
+            "role"
+           ],
+           "type": "string"
+          },
+          "PolicyName": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "AttachmentName",
+          "AttachmentType",
+          "PolicyName"
+         ],
+         "type": "object"
+        },
+        "PolicyArn": {
+         "type": "string"
+        },
+        "PolicyType": {
+         "enum": [
+          "inline",
+          "aws-managed",
+          "user-managed",
+          "permission-boundary",
+          "scp",
+          "rcp"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "PolicyInputList": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "PolicySourceArn": {
+      "type": "string"
+     },
+     "ResourceArns": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "ResourceHandlingOption": {
+      "type": "string"
+     },
+     "ResourceOwner": {
+      "type": "string"
+     },
+     "ResourcePolicy": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ActionNames",
+     "PolicySourceArn"
+    ],
+    "type": "object"
+   },
+   "python": "simulate_principal_policy"
+  },
+  "UpdateAccessKey": {
+   "cli": "update-access-key",
+   "cli_flags": {
+    "--access-key-id": "AccessKeyId",
+    "--status": "Status",
+    "--user-name": "UserName"
+   },
+   "cli_outfile": false,
+   "input": {
+    "properties": {
+     "AccessKeyId": {
+      "type": "string"
+     },
+     "Status": {
+      "enum": [
+       "Active",
+       "Inactive",
+       "Expired"
+      ],
+      "type": "string"
+     },
+     "UserName": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "AccessKeyId",
+     "Status"
+    ],
+    "type": "object"
+   },
+   "python": "update_access_key"
+  }
+ },
+ "service": "iam"
+}

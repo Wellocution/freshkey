@@ -1,0 +1,26 @@
+name: Suggestion
+description: Suggest a change, a fix or a new connector. freshkey does not accept pull requests right now.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. The maintainers read every suggestion and write accepted changes themselves.
+        Never paste a credential, an account id, a host name or a journal record. A vulnerability goes through SECURITY.md, not an issue.
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change
+      description: The problem you hit or the change you want, and the stores, providers or platforms involved.
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: A prompt for a coding agent (optional)
+      description: A prompt an agent could follow, with only this repository, to make the change.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence (optional)
+      description: freshkey version, and the output of `freshkey doctor --json` or `freshkey selftest --json` with values removed.
+      render: json

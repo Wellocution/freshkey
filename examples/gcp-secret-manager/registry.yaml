@@ -1,0 +1,24 @@
+version: 2
+credentials:
+  - id: gcp-ci-deployer
+    locations: ["prod:/ci:GCP_SA_KEY"]
+    vendor: gcp
+    provider:
+      module: gcp_sa_key
+      service_account: ci-deployer@acme-prod.iam.gserviceaccount.com
+      verify:
+        url: https://cloudresourcemanager.googleapis.com/v1/projects/acme-prod
+        scopes: [https://www.googleapis.com/auth/cloud-platform]
+        expect_status: 200
+    risk: R2
+    mechanism: custom
+    cadence: 7d
+    last_rotated: null
+    soak: 1d
+    copies_outside_store: []
+    consumers:
+      - {kind: plain, name: nightly deploy job, pickup: next-run, notes: "reads the secret at the start of every run"}
+    usage_signal: Cloud Monitoring service account key authn events
+    verify: a token minted with the new key reads the project
+    runbook: null
+    notes: ""

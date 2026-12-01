@@ -1,0 +1,245 @@
+{
+ "api": "gcp-storage",
+ "operations": [
+  {
+   "body": null,
+   "content_types": null,
+   "id": "storage.objects.get",
+   "method": "GET",
+   "path": "/storage/v1/b/{bucket}/o/{object}",
+   "query": {
+    "alt": {
+     "enum": [
+      "json",
+      "media"
+     ],
+     "required": false,
+     "type": "string"
+    },
+    "fields": {
+     "required": false,
+     "type": "string"
+    },
+    "generation": {
+     "required": false,
+     "type": "string"
+    },
+    "ifGenerationMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "ifGenerationNotMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "ifMetagenerationMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "ifMetagenerationNotMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "key": {
+     "required": false,
+     "type": "string"
+    },
+    "oauth_token": {
+     "required": false,
+     "type": "string"
+    },
+    "prettyPrint": {
+     "required": false,
+     "type": "boolean"
+    },
+    "projection": {
+     "enum": [
+      "full",
+      "noAcl"
+     ],
+     "required": false,
+     "type": "string"
+    },
+    "quotaUser": {
+     "required": false,
+     "type": "string"
+    },
+    "restoreToken": {
+     "required": false,
+     "type": "string"
+    },
+    "softDeleted": {
+     "required": false,
+     "type": "boolean"
+    },
+    "uploadType": {
+     "required": false,
+     "type": "string"
+    },
+    "userIp": {
+     "required": false,
+     "type": "string"
+    },
+    "userProject": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "media": true,
+    "required": false
+   },
+   "content_types": null,
+   "id": "storage.objects.insert",
+   "method": "POST",
+   "path": "/upload/storage/v1/b/{bucket}/o",
+   "query": {
+    "alt": {
+     "enum": [
+      "json",
+      "media"
+     ],
+     "required": false,
+     "type": "string"
+    },
+    "contentEncoding": {
+     "required": false,
+     "type": "string"
+    },
+    "fields": {
+     "required": false,
+     "type": "string"
+    },
+    "ifGenerationMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "ifGenerationNotMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "ifMetagenerationMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "ifMetagenerationNotMatch": {
+     "required": false,
+     "type": "string"
+    },
+    "key": {
+     "required": false,
+     "type": "string"
+    },
+    "kmsKeyName": {
+     "required": false,
+     "type": "string"
+    },
+    "name": {
+     "required": false,
+     "type": "string"
+    },
+    "oauth_token": {
+     "required": false,
+     "type": "string"
+    },
+    "predefinedAcl": {
+     "enum": [
+      "authenticatedRead",
+      "bucketOwnerFullControl",
+      "bucketOwnerRead",
+      "private",
+      "projectPrivate",
+      "publicRead"
+     ],
+     "required": false,
+     "type": "string"
+    },
+    "prettyPrint": {
+     "required": false,
+     "type": "boolean"
+    },
+    "projection": {
+     "enum": [
+      "full",
+      "noAcl"
+     ],
+     "required": false,
+     "type": "string"
+    },
+    "quotaUser": {
+     "required": false,
+     "type": "string"
+    },
+    "uploadType": {
+     "required": false,
+     "type": "string"
+    },
+    "userIp": {
+     "required": false,
+     "type": "string"
+    },
+    "userProject": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "storage.buckets.testIamPermissions",
+   "method": "GET",
+   "path": "/storage/v1/b/{bucket}/iam/testPermissions",
+   "query": {
+    "alt": {
+     "enum": [
+      "json",
+      "media"
+     ],
+     "required": false,
+     "type": "string"
+    },
+    "fields": {
+     "required": false,
+     "type": "string"
+    },
+    "key": {
+     "required": false,
+     "type": "string"
+    },
+    "oauth_token": {
+     "required": false,
+     "type": "string"
+    },
+    "permissions": {
+     "required": true,
+     "type": "string"
+    },
+    "prettyPrint": {
+     "required": false,
+     "type": "boolean"
+    },
+    "quotaUser": {
+     "required": false,
+     "type": "string"
+    },
+    "uploadType": {
+     "required": false,
+     "type": "string"
+    },
+    "userIp": {
+     "required": false,
+     "type": "string"
+    },
+    "userProject": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  }
+ ],
+ "revision": "20261111",
+ "segment": "[^/:]+"
+}

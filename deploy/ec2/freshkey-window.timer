@@ -1,0 +1,10 @@
+[Unit]
+Description=freshkey rotation window, twice a day
+
+[Timer]
+OnCalendar=*-*-* 6,18:00:00 UTC
+AccuracySec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

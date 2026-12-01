@@ -1,0 +1,15 @@
+paths:
+  registry: registry.yaml
+  journal: journal.jsonl
+secret_store:
+  type: gcp-secret-manager
+  environments:
+    prod: {project: acme-prod, prefix: acme-}
+journal:
+  shared: gs://acme-freshkey/journal.jsonl
+  state_dir: .freshkey-state
+kill_switch:
+  type: gcs-object
+  uri: gs://acme-freshkey/paused
+timezone: UTC
+environments: [prod]

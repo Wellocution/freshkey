@@ -1,0 +1,9 @@
+.venv/
+*.egg-info/
+__pycache__/
+*.pyc
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+/scripts/deny-list.txt

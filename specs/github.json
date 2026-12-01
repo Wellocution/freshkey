@@ -1,0 +1,697 @@
+{
+ "api": "github",
+ "operations": [
+  {
+   "body": null,
+   "content_types": null,
+   "id": "repos/get",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "actions/get-repo-public-key",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/actions/secrets/public-key",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "actions/get-repo-secret",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/actions/secrets/{secret_name}",
+   "query": {}
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "encrypted_value": {
+       "type": "string"
+      },
+      "key_id": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "encrypted_value",
+      "key_id"
+     ],
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "actions/create-or-update-repo-secret",
+   "method": "PUT",
+   "path": "/repos/{owner}/{repo}/actions/secrets/{secret_name}",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "actions/get-environment-public-key",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "actions/get-environment-secret",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+   "query": {}
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "encrypted_value": {
+       "type": "string"
+      },
+      "key_id": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "encrypted_value",
+      "key_id"
+     ],
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "actions/create-or-update-environment-secret",
+   "method": "PUT",
+   "path": "/repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "actions/get-repo-variable",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+   "query": {}
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "value": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "actions/update-repo-variable",
+   "method": "PATCH",
+   "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "apps/get-repo-installation",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/installation",
+   "query": {}
+  },
+  {
+   "body": {
+    "required": false,
+    "schema": {
+     "properties": {
+      "permissions": {
+       "properties": {
+        "actions": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "administration": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "artifact_metadata": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "attestations": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "checks": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "code_quality": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "codespaces": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "contents": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "custom_properties_for_organizations": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "dependabot_secrets": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "deployments": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "discussions": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "email_addresses": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "enterprise_custom_properties_for_organizations": {
+         "enum": [
+          "read",
+          "write",
+          "admin"
+         ],
+         "type": "string"
+        },
+        "environments": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "followers": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "git_ssh_keys": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "gpg_keys": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "interaction_limits": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "issues": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "members": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "merge_queues": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "metadata": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_administration": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_announcement_banners": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_copilot_agent_settings": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_copilot_requests": {
+         "enum": [
+          "read"
+         ],
+         "type": "string"
+        },
+        "organization_copilot_seat_management": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_custom_org_roles": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_custom_properties": {
+         "enum": [
+          "read",
+          "write",
+          "admin"
+         ],
+         "type": "string"
+        },
+        "organization_custom_roles": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_events": {
+         "enum": [
+          "read"
+         ],
+         "type": "string"
+        },
+        "organization_external_properties_for_repos": {
+         "enum": [
+          "read",
+          "write",
+          "admin"
+         ],
+         "type": "string"
+        },
+        "organization_hooks": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_packages": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_personal_access_token_requests": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_personal_access_tokens": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_plan": {
+         "enum": [
+          "read"
+         ],
+         "type": "string"
+        },
+        "organization_projects": {
+         "enum": [
+          "read",
+          "write",
+          "admin"
+         ],
+         "type": "string"
+        },
+        "organization_secrets": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_self_hosted_runners": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "organization_user_blocking": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "packages": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "pages": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "profile": {
+         "enum": [
+          "write"
+         ],
+         "type": "string"
+        },
+        "pull_requests": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "repository_custom_properties": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "repository_hooks": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "repository_projects": {
+         "enum": [
+          "read",
+          "write",
+          "admin"
+         ],
+         "type": "string"
+        },
+        "secret_scanning_alerts": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "secrets": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "security_events": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "single_file": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "starring": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "statuses": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "vulnerability_alerts": {
+         "enum": [
+          "read",
+          "write"
+         ],
+         "type": "string"
+        },
+        "workflows": {
+         "enum": [
+          "write"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "repositories": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repository_ids": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "apps/create-installation-access-token",
+   "method": "POST",
+   "path": "/app/installations/{installation_id}/access_tokens",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "actions/get-workflow-run",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/actions/runs/{run_id}",
+   "query": {
+    "exclude_pull_requests": {
+     "required": false,
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "actions/list-workflow-runs",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs",
+   "query": {
+    "actor": {
+     "required": false,
+     "type": "string"
+    },
+    "branch": {
+     "required": false,
+     "type": "string"
+    },
+    "check_suite_id": {
+     "required": false,
+     "type": "integer"
+    },
+    "created": {
+     "required": false,
+     "type": "string"
+    },
+    "event": {
+     "required": false,
+     "type": "string"
+    },
+    "exclude_pull_requests": {
+     "required": false,
+     "type": "boolean"
+    },
+    "head_sha": {
+     "required": false,
+     "type": "string"
+    },
+    "page": {
+     "required": false,
+     "type": "integer"
+    },
+    "per_page": {
+     "required": false,
+     "type": "integer"
+    },
+    "status": {
+     "enum": [
+      "completed",
+      "action_required",
+      "cancelled",
+      "failure",
+      "neutral",
+      "skipped",
+      "stale",
+      "success",
+      "timed_out",
+      "in_progress",
+      "queued",
+      "requested",
+      "waiting",
+      "pending"
+     ],
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "inputs": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "ref": {
+       "type": "string"
+      },
+      "return_run_details": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "ref"
+     ],
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "actions/create-workflow-dispatch",
+   "method": "POST",
+   "path": "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
+   "query": {}
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "repos/get-commit",
+   "method": "GET",
+   "path": "/repos/{owner}/{repo}/commits/{ref}",
+   "query": {
+    "page": {
+     "required": false,
+     "type": "integer"
+    },
+    "per_page": {
+     "required": false,
+     "type": "integer"
+    }
+   }
+  }
+ ],
+ "version": "1.1.4"
+}

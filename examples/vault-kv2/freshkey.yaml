@@ -1,0 +1,18 @@
+paths:
+  registry: registry.yaml
+  journal: journal.jsonl
+secret_store:
+  type: vault-kv2
+  address: https://vault.example.com:8200
+  auth:
+    method: token
+    token_env: VAULT_TOKEN
+  environments:
+    prod: {mount: secret, prefix: acme/prod}
+journal:
+  state_dir: .freshkey-state
+kill_switch:
+  type: file
+  path: paused
+timezone: UTC
+environments: [prod]

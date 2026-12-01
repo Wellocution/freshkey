@@ -1,0 +1,17 @@
+paths:
+  registry: registry.yaml
+  journal: journal.jsonl
+secret_store:
+  type: aws-secrets-manager
+  environments:
+    prod: {region: us-east-1, prefix: acme/prod/}
+journal:
+  shared: s3://acme-freshkey/journal.jsonl
+  region: us-east-1
+  state_dir: .freshkey-state
+kill_switch:
+  type: aws-ssm-parameter
+  name: /acme/freshkey/paused
+  region: us-east-1
+timezone: UTC
+environments: [prod]

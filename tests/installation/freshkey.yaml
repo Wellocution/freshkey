@@ -1,0 +1,104 @@
+paths:
+  registry: registry.yaml
+  journal: journal.jsonl
+  reach_map: reach.yaml
+  step_targets: targets.yaml
+reach_map_rerender: "a run from a machine whose identity can read every value in the project"
+kill_switch:
+  type: aws-ssm-parameter
+  name: /freshkey-tests/paused
+  region: us-east-1
+journal:
+  shared: s3://freshkey-tests-journal/journal.jsonl
+  region: us-east-1
+  state_dir: ~/.freshkey-tests/state
+event_sink:
+  type: slack-webhook
+  webhook: prod:/notify/slack:NOTIFY_WEBHOOK_URL
+secret_store:
+  type: infisical
+  host: https://secrets.example.test
+  project: 7b1d2c3e-0000-4000-8000-00000000f00d
+timezone: UTC
+environments: [dev, staging, prod]
+window:
+  cadence_days: [1, 7]
+  budget_minutes: 240
+  stop_margin_minutes: 5
+  unit_reserve_minutes: 15
+  retire_workers: 6
+  risk_order: [R3, R2, R1, R0, unknown]
+deploy_checks:
+  health:
+    render:
+      api-server: https://api.example.test/healthz
+      web-frontend: https://www.example.test/healthz
+    heroku:
+      example-api: https://api-heroku.example.test/healthz
+  deploy_timeout_s: 1200
+  health_timeout_s: 300
+  sync_timeout_s: 300
+deploy_signals:
+  render_token: prod:/deploys/render:RENDER_API_KEY
+  heroku_token: prod:/deploys/heroku:HEROKU_API_KEY
+  gcp_project: example-project-1234
+  gcp_region: us-central1
+  modal_environment: prod
+usage_source:
+  type: betterstack
+  endpoint: https://logs.example.test
+  username: prod:/observability/logs:LOGS_USERNAME
+  password: prod:/observability/logs:LOGS_PASSWORD
+  tables: [t1_example_logs, t1_example_s3]
+consumers:
+  github:
+    repository: example-org/example-repo
+    branch: main
+    app_id: prod:/automation/github-app:GITHUB_APP_ID
+    app_private_key: prod:/automation/github-app:GITHUB_APP_PRIVATE_KEY
+    workflows: workflows
+  modal:
+    credentials:
+      - prod:/deploys/modal:MODAL_TOKEN_ID
+      - prod:/deploys/modal:MODAL_TOKEN_SECRET
+    run_marker: "[deploy:{environment}:{service}]"
+    environments:
+      production: {modal: prod, ref: main}
+      staging: {modal: staging}
+    service_environments:
+      tool-b: staging
+    workflows:
+      deploy.yml:
+        concurrency: [environment]
+        inputs:
+          environment: "{environment}"
+          service: "{service}"
+        run_inputs: {request_id: "{request}", expected_sha: "{sha}"}
+        duration: deploy one
+        merge: {service: everything, aliases: [auto], duration: deploy all}
+        services:
+          app-a: {production: app-a, staging: app-a-staging}
+          app-b: {production: app-b, staging: app-b-staging}
+      deploy-worker.yml:
+        concurrency: []
+        inputs: {}
+        duration: modal satellite
+        services:
+          worker: {production: worker}
+      deploy-tools.yml:
+        concurrency: [app]
+        inputs: {app: "{service}"}
+        duration: modal satellite
+        services:
+          tool-a: {production: tool-a}
+          tool-b: {production: tool-b}
+  cloud_run:
+    serving_tag: keep-{service}-{region}
+  host_drain:
+    region: us-east-1
+    hosts:
+      host-1: {instance: i-0123456789abcdef0, document: example-drain}
+providers:
+  ssh_authorized_key:
+    document: example-ssh-key
+    login_user: ubuntu

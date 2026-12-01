@@ -1,0 +1,152 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freshkey"
+version = "0.1.0"
+description = "Rotate credentials with overlap: mint, verify, propagate to the secret store, revoke on evidence of disuse."
+readme = "README.md"
+license = "FSL-1.1-ALv2"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Wellocution Inc. (BoldVoice)" }]
+maintainers = [{ name = "Wellocution Inc. (BoldVoice)", email = "engineering@boldvoice.com" }]
+keywords = ["secrets", "credential-rotation", "key-rotation", "security", "devops"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: System :: Systems Administration",
+]
+requires-python = ">=3.12"
+dependencies = ["httpx", "jsonschema", "pyyaml"]
+
+[project.urls]
+Homepage = "https://github.com/Wellocution/freshkey"
+Source = "https://github.com/Wellocution/freshkey"
+Issues = "https://github.com/Wellocution/freshkey/issues"
+Security = "https://github.com/Wellocution/freshkey/security/policy"
+
+[project.optional-dependencies]
+aws = ["boto3", "cryptography"]
+gcp = ["google-auth>=2.62.0"]
+postgres = ["psycopg[binary]"]
+modal = ["modal==1.6.2"]
+huggingface = ["huggingface-hub>=2.2.0"]
+github = ["pynacl>=1.5"]
+otel = ["opentelemetry-api>=1.27"]
+all = ["freshkey[aws,gcp,postgres,modal,huggingface,github,otel]"]
+test = ["pytest"]
+
+[project.scripts]
+freshkey = "freshkey.cli:main"
+
+[project.entry-points."freshkey.stores"]
+infisical = "freshkey.stores:INFISICAL"
+env-files = "freshkey.stores:ENV_FILES"
+aws-secrets-manager = "freshkey.stores:AWS_SECRETS_MANAGER"
+gcp-secret-manager = "freshkey.stores:GCP_SECRET_MANAGER"
+kubernetes = "freshkey.stores:KUBERNETES"
+vault-kv2 = "freshkey.stores:VAULT_KV2"
+
+[project.entry-points."freshkey.providers"]
+aws_iam_access_key = "freshkey.providers:AWS_IAM_ACCESS_KEY"
+gcp_sa_key = "freshkey.providers:GCP_SA_KEY"
+postgres_ab = "freshkey.providers:POSTGRES_AB"
+cloudflare_api_token = "freshkey.providers:CLOUDFLARE_API_TOKEN"
+generic_manual = "freshkey.providers:GENERIC_MANUAL"
+http_token = "freshkey.providers:HTTP_TOKEN"
+betterstack_connection = "freshkey.contrib.providers:BETTERSTACK_CONNECTION"
+github_app_key = "freshkey.contrib.providers:GITHUB_APP_KEY"
+heroku_authorization = "freshkey.contrib.providers:HEROKU_AUTHORIZATION"
+heroku_pg_credential = "freshkey.contrib.providers:HEROKU_PG_CREDENTIAL"
+huggingface = "freshkey.contrib.providers:HUGGINGFACE"
+mailgun_key = "freshkey.contrib.providers:MAILGUN_KEY"
+mailgun_signing_key = "freshkey.contrib.providers:MAILGUN_SIGNING_KEY"
+modal_service_user = "freshkey.contrib.providers:MODAL_SERVICE_USER"
+openai_project_key = "freshkey.contrib.providers:OPENAI_PROJECT_KEY"
+ssh_authorized_key = "freshkey.contrib.providers:SSH_AUTHORIZED_KEY"
+turnstile_widget_secret = "freshkey.contrib.providers:TURNSTILE_WIDGET_SECRET"
+twilio_auth_token = "freshkey.contrib.providers:TWILIO_AUTH_TOKEN"
+
+[project.entry-points."freshkey.consumers"]
+modal-redeploy = "freshkey.consumers.modal:MODAL_REDEPLOY"
+modal-secret = "freshkey.consumers.modal:MODAL_SECRET"
+cloud-run-revision = "freshkey.consumers.cloud_run:CLOUD_RUN_REVISION"
+hyperdrive-origin = "freshkey.consumers.hyperdrive:HYPERDRIVE_ORIGIN"
+kubernetes-rollout = "freshkey.consumers.kubernetes_rollout:KUBERNETES_ROLLOUT"
+github-actions-secret = "freshkey.consumers.github_actions_secret:GITHUB_ACTIONS_SECRET"
+webhook = "freshkey.consumers.webhook:WEBHOOK"
+
+[project.entry-points."freshkey.signals"]
+render = "freshkey.consumers.render:service_status"
+heroku = "freshkey.consumers.heroku:app_status"
+modal = "freshkey.consumers.modal:modal_status"
+cloud_run = "freshkey.consumers.cloud_run:cloud_run_status"
+github-workflow = "freshkey.consumers.github:workflow_status"
+pickups = "freshkey.cutover:pickups_status"
+host-drain = "freshkey.consumers.host_drain:status"
+kubernetes-rollout = "freshkey.consumers.kubernetes_rollout:rollout_status"
+
+[project.entry-points."freshkey.destinations"]
+render = "freshkey.consumers.render:RENDER_DEPLOYS"
+heroku = "freshkey.consumers.heroku:HEROKU_RELEASES"
+
+[project.entry-points."freshkey.journals"]
+file = "freshkey.journal:file_journal"
+s3 = "freshkey.journal:s3_journal"
+gs = "freshkey.remote_journal:gcs_journal"
+postgres = "freshkey.remote_journal:postgres_journal"
+postgresql = "freshkey.remote_journal:postgres_journal"
+
+[project.entry-points."freshkey.kill_switches"]
+aws-ssm-parameter = "freshkey.kill_switch:from_settings"
+file = "freshkey.kill_switches:file"
+s3-object = "freshkey.kill_switches:s3_object"
+gcs-object = "freshkey.kill_switches:gcs_object"
+env = "freshkey.kill_switches:env"
+github-variable = "freshkey.kill_switches:github_variable"
+
+[project.entry-points."freshkey.sinks"]
+slack-webhook = "freshkey.events:from_settings"
+slack-bot = "freshkey.events:slack_bot"
+webhook = "freshkey.sinks:webhook"
+stdout-json = "freshkey.sinks:stdout_json"
+otel = "freshkey.sinks:otel"
+
+[project.entry-points."freshkey.usage_sources"]
+betterstack = "freshkey.usage_sources:from_settings"
+cloudwatch-logs = "freshkey.log_queries:cloudwatch_logs"
+loki = "freshkey.log_queries:loki"
+
+[dependency-groups]
+dev = ["pytest", "opentelemetry-sdk", "freshkey[aws,postgres,github,otel]"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"freshkey.schema" = ["*.json"]
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p freshkey.pytest_isolation"
+markers = ["real_cutover: run the real cutover check instead of the all-cut-over default"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+per-file-ignores = { "tests/**" = ["F811"] }

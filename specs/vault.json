@@ -1,0 +1,157 @@
+{
+ "api": "vault",
+ "operations": [
+  {
+   "body": null,
+   "content_types": null,
+   "id": "kv-v2-read",
+   "method": "GET",
+   "path": "/v1/{+secret_mount_path}/data/{+path}",
+   "query": {
+    "data": {
+     "required": false,
+     "type": "object"
+    },
+    "options": {
+     "required": false,
+     "type": "object"
+    },
+    "read_snapshot_id": {
+     "required": false,
+     "type": "string"
+    },
+    "version": {
+     "required": false,
+     "type": "integer"
+    }
+   }
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "data": {
+       "type": "object"
+      },
+      "options": {
+       "type": "object"
+      },
+      "version": {
+       "type": "integer"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "kv-v2-write",
+   "method": "POST",
+   "path": "/v1/{+secret_mount_path}/data/{+path}",
+   "query": {
+    "recover_snapshot_id": {
+     "required": false,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "kv-v2-read-metadata",
+   "method": "GET",
+   "path": "/v1/{+secret_mount_path}/metadata/{+path}",
+   "query": {
+    "cas_required": {
+     "required": false,
+     "type": "boolean"
+    },
+    "custom_metadata": {
+     "required": false,
+     "type": "object"
+    },
+    "delete_version_after": {
+     "required": false,
+     "type": "string"
+    },
+    "exclude_deleted": {
+     "required": false,
+     "type": "boolean"
+    },
+    "max_versions": {
+     "required": false,
+     "type": "integer"
+    }
+   }
+  },
+  {
+   "body": null,
+   "content_types": null,
+   "id": "kv-v2-delete-metadata-and-all-versions",
+   "method": "DELETE",
+   "path": "/v1/{+secret_mount_path}/metadata/{+path}",
+   "query": {}
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "namespace": {
+       "type": "string"
+      },
+      "path": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "paths": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "token": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "query-token-self-capabilities",
+   "method": "POST",
+   "path": "/v1/sys/capabilities-self",
+   "query": {}
+  },
+  {
+   "body": {
+    "required": true,
+    "schema": {
+     "properties": {
+      "role_id": {
+       "type": "string"
+      },
+      "secret_id": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "content_types": [
+    "application/json"
+   ],
+   "id": "app-role-login",
+   "method": "POST",
+   "path": "/v1/auth/{approle_mount_path}/login",
+   "query": {}
+  }
+ ],
+ "version": "2.2.2"
+}

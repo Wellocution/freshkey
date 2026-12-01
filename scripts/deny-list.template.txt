@@ -1,0 +1,15 @@
+# Deny-list for scripts/scrub.py. Copy it to a private, untracked file (scripts/deny-list.txt is gitignored) and pass
+# that with --deny-list or FRESHKEY_DENY_LIST. Never commit the filled-in list: it names what must stay private.
+# Format: <category><TAB><pattern>. A literal matches case-insensitively where no letter or digit touches either end;
+# re:<regex> matches case-insensitively anywhere. Lines starting with # are ignored. The category `allow` lets a match
+# of any other category through when it lies wholly inside the allow match, for an intended attribution.
+allow	re:Copyright 2026 Acme Corp\.
+org_name	re:acme[ _-]?corp
+domain	re:\.acme-internal\.example\b
+aws_account_id	000000000000
+store_project_id	00000000-0000-4000-8000-000000000000
+ec2_instance_id	i-00000000000000000
+person	Jane Example
+email	jane@acme.example
+service_name	acme-billing-api
+fingerprint	0badc0de

@@ -1,0 +1,15 @@
+paths:
+  registry: registry.yaml
+  journal: journal.jsonl
+secret_store:
+  type: kubernetes
+  kubeconfig: kubeconfig.yaml
+  environments:
+    prod: {namespace: acme-prod, context: acme-prod}
+journal:
+  state_dir: .freshkey-state
+kill_switch:
+  type: file
+  path: paused
+timezone: UTC
+environments: [prod]

@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freshkey.dev/schema/installation.json",
+  "title": "freshkey installation",
+  "description": "One installation's plugins and settings (freshkey.yaml, or the file FRESHKEY_CONFIG names). Paths are relative to the file. Each plugin block names its type and is otherwise open: the plugin of that type reads the rest when it is built, as do the consumers and providers sections. `freshkey check` confirms each named type is installed; `freshkey doctor` builds every configured plugin and reports a setting it cannot use.",
+  "type": "object",
+  "required": ["paths", "journal", "timezone", "environments"],
+  "oneOf": [
+    {"required": ["secret_store"], "not": {"required": ["secret_stores"]}},
+    {"required": ["secret_stores"], "not": {"required": ["secret_store"]}}
+  ],
+  "properties": {
+    "paths": {
+      "type": "object",
+      "description": "Files and folders relative to this config. `runbooks` is the folder a registry entry's `runbook` path resolves from, default the registry's own folder. `reach_map` and `step_targets` are required only when a store has topology (Infisical): the recorded reach map cutover checks against, and the syncs triggered by hand.",
+      "required": ["registry"],
+      "properties": {
+        "registry": {"type": "string", "minLength": 1},
+        "journal": {"type": "string", "minLength": 1},
+        "reach_map": {"type": "string", "minLength": 1},
+        "step_targets": {"type": "string", "minLength": 1},
+        "runbooks": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "reach_map_rerender": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The command that re-renders the reach map, quoted in stale-map errors. Required only when a store has topology."
+    },
+    "kill_switch": {
+      "$ref": "#/$defs/plugin",
+      "description": "What `freshkey window` reads before each step and sets when it stops. Commands for one credential never read it. Without one, a window refuses to run."
+    },
+    "resource_prefix": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "How names freshkey gives the keys, accounts and other resources it creates in a vendor account begin. Default: freshkey-."
+    },
+    "journal": {
+      "type": "object",
+      "description": "The local state and the shared journal. Keys beyond these go to the journal plugin that `shared` or ROTATION_JOURNAL selects.",
+      "required": ["state_dir"],
+      "properties": {
+        "shared": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The runner's journal, which `--status` reads as history when ROTATION_JOURNAL is unset: a file path, or a URL whose scheme names a freshkey.journals plugin (s3://, gs://, postgres://). Without it, no shared history is read."
+        },
+        "region": {"$ref": "#/$defs/name", "description": "The AWS region of an s3:// journal."},
+        "state_dir": {"type": "string", "minLength": 1}
+      }
+    },
+    "event_sink": {
+      "$ref": "#/$defs/plugin",
+      "description": "Where a run in runner mode (FRESHKEY_HEADLESS=1) reports. Default: {type: stdout-json}."
+    },
+    "secret_store": {"$ref": "#/$defs/plugin"},
+    "secret_stores": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^[^:]+$"},
+      "additionalProperties": {"$ref": "#/$defs/plugin"}
+    },
+    "default_store": {"type": "string", "minLength": 1},
+    "timezone": {"type": "string", "minLength": 1},
+    "environments": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"}
+    },
+    "prod_environment": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "The environment whose consumers a rotation waits for and whose health gates a write; one of `environments`. Default: `prod`."
+    },
+    "window": {
+      "type": "object",
+      "description": "The scheduled run. Every key is optional; the defaults are cadence_days [1, 7], budget_minutes 60, stop_margin_minutes 5, unit_reserve_minutes 10, retire_workers 2, memory_reserve_mb 1536 and risk_order [R3, R2, R1, R0, unknown].",
+      "properties": {
+        "cadence_days": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+        "budget_minutes": {"type": "integer", "minimum": 1},
+        "stop_margin_minutes": {"type": "integer", "minimum": 0},
+        "unit_reserve_minutes": {"type": "integer", "minimum": 0},
+        "retire_workers": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many units mint, retire or start their checks at once, and how many manual deploys prod runs at once: a bound on vendor and host API calls. Pickups are bounded by memory instead (memory_reserve_mb)."
+        },
+        "memory_reserve_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Memory in MB the run keeps free of pickups: pickups run side by side while their estimates (a consumer's memory_mb) fit in what the host can still give less this, at least one at a time. It covers what runs unadmitted: the runner itself, cutover checks' verify reads and manual deploys."
+        },
+        "risk_order": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "alert_footer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A last line for each message the window sends a person, such as where to read the full log."
+        },
+        "pickup_minutes": {
+          "type": "object",
+          "description": "Typical (p90) minutes of pickup duration classes a consumer names, beside and over the built-in ones.",
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        }
+      },
+      "additionalProperties": false
+    },
+    "deploy_checks": {
+      "type": "object",
+      "description": "Health URLs and timeouts the window checks after a deploy. Default: none.",
+      "properties": {
+        "health": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"type": "string", "format": "uri"}
+          }
+        },
+        "deploy_timeout_s": {"type": "integer", "minimum": 1},
+        "health_timeout_s": {"type": "integer", "minimum": 1},
+        "sync_timeout_s": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": false
+    },
+    "deploy_signals": {"type": "object"},
+    "usage_source": {"$ref": "#/$defs/plugin"},
+    "consumers": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {"type": "object"}
+    },
+    "providers": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {"type": "object"}
+    }
+  },
+  "patternProperties": {"^x-[a-z0-9-]+$": {"type": "object"}},
+  "additionalProperties": false,
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
+    "plugin": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {"type": {"$ref": "#/$defs/name"}}
+    }
+  }
+}

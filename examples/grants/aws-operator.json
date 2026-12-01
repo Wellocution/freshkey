@@ -1,0 +1,47 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "KillSwitchRead",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:REGION:ACCOUNT:parameter/acme/freshkey/paused"
+    },
+    {
+      "Sid": "JournalRead",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::acme-freshkey/journal.jsonl*"
+    },
+    {
+      "Sid": "JournalSegments",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::acme-freshkey",
+      "Condition": {"StringEquals": {"s3:prefix": "journal.jsonl"}}
+    },
+    {
+      "Sid": "SecretStore",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:ListSecretVersionIds",
+        "secretsmanager:PutSecretValue"
+      ],
+      "Resource": "arn:aws:secretsmanager:REGION:ACCOUNT:secret:acme/prod/ci-deployer-*"
+    },
+    {
+      "Sid": "RotateAccessKeys",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateAccessKey",
+        "iam:DeleteAccessKey",
+        "iam:GetAccessKeyLastUsed",
+        "iam:ListAccessKeys",
+        "iam:UpdateAccessKey"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT:user/ci-deployer"
+    }
+  ]
+}

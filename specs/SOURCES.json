@@ -1,0 +1,95 @@
+{
+ "botocore": {
+  "files": {
+   "iam": {
+    "path": "iam/2010-05-08/service-2.json.gz",
+    "sha256": "79275ce4d8670a13a3b3494a41ea78f662d3589532751562a51f270d9ff381a6",
+    "url": "botocore==1.43.124 botocore/data/iam/2010-05-08/service-2.json.gz"
+   },
+   "logs": {
+    "path": "logs/2014-03-28/service-2.json.gz",
+    "sha256": "1c73aa197571c40075375aa018d6bd01cfe8b3c700e2e798bc06fc0173de0e5c",
+    "url": "botocore==1.43.124 botocore/data/logs/2014-03-28/service-2.json.gz"
+   },
+   "s3": {
+    "path": "s3/2006-03-01/service-2.json.gz",
+    "sha256": "5a13cef4113c7ebcec3baed877130206a4e7696c3595e7b4ca3b10ebbdb53392",
+    "url": "botocore==1.43.124 botocore/data/s3/2006-03-01/service-2.json.gz"
+   },
+   "secretsmanager": {
+    "path": "secretsmanager/2017-10-17/service-2.json.gz",
+    "sha256": "fe677f20803f5539dce04ffaf031ecd0270f6bc54849ac96647739e8ff7e60d8",
+    "url": "botocore==1.43.124 botocore/data/secretsmanager/2017-10-17/service-2.json.gz"
+   },
+   "ssm": {
+    "path": "ssm/2014-11-06/service-2.json.gz",
+    "sha256": "882cb2b38e7315646758709cbea03e9270cef70660a715ed3b1b79e01eb54a46",
+    "url": "botocore==1.43.124 botocore/data/ssm/2014-11-06/service-2.json.gz"
+   },
+   "sts": {
+    "path": "sts/2011-06-15/service-2.json.gz",
+    "sha256": "b6355a53abe19b9b9e9023b83cc10d7805c08073a611d9d22868e74d781daf80",
+    "url": "botocore==1.43.124 botocore/data/sts/2011-06-15/service-2.json.gz"
+   }
+  },
+  "version": "1.43.124"
+ },
+ "github": {
+  "files": {
+   "rest": {
+    "sha256": "3e5eacfcf42dfe57a75629a4da1a4b1b42a4d7e4c3b278cb9f62596b42fbc57f",
+    "url": "https://raw.githubusercontent.com/github/rest-api-description/66d1db00bc82dd9b5af7f4d8c5fd56f7c3f56913/descriptions/api.github.com/api.github.com.json"
+   }
+  },
+  "version": "66d1db00bc82dd9b5af7f4d8c5fd56f7c3f56913"
+ },
+ "google": {
+  "files": {
+   "secretmanager": {
+    "sha256": "269cf40855487c36d073b10437eae5c4883de2cdad90aada6fdfff60a349eac1",
+    "url": "https://raw.githubusercontent.com/googleapis/discovery-artifact-manager/57da9a3e09644814cb844f249f00235f18af2c71/discoveries/secretmanager.v1.json"
+   },
+   "storage": {
+    "sha256": "cb9d3e8b6bef541f67ff6696accd87b1c505834e450a5def13f15b1b60919b2c",
+    "url": "https://raw.githubusercontent.com/googleapis/discovery-artifact-manager/57da9a3e09644814cb844f249f00235f18af2c71/discoveries/storage.v1.json"
+   }
+  },
+  "version": "57da9a3e09644814cb844f249f00235f18af2c71"
+ },
+ "kubernetes": {
+  "files": {
+   "apps": {
+    "sha256": "e1326db2904fd6356d2f16e6179f8ad8e4800c0112cb74ab3b21da7286df4dbe",
+    "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/api/openapi-spec/v3/apis__apps__v1_openapi.json"
+   },
+   "authorization": {
+    "sha256": "520953628cb42765e372fe5d616421e3743f42bd236bf0b12cfd37781aa37b0f",
+    "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/api/openapi-spec/v3/apis__authorization.k8s.io__v1_openapi.json"
+   },
+   "core": {
+    "sha256": "d09ab224a98fb9c0e7fd128b6f395f66b23d43b6635272109dcaaafc4a3dd9c9",
+    "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/api/openapi-spec/v3/api__v1_openapi.json"
+   }
+  },
+  "version": "v1.37.3"
+ },
+ "loki": {
+  "files": {
+   "http-api": {
+    "sha256": "1b65da0bcc9bfaf930209f8b0c3677aa0338033285ae4827485e157388d319ff",
+    "url": "https://raw.githubusercontent.com/grafana/loki/v3.7.11/docs/sources/reference/loki-http-api.md"
+   }
+  },
+  "version": "v3.7.11"
+ },
+ "vault": {
+  "files": {
+   "openapi": {
+    "sha256": "8d8541aa4af98a1c8861c9f1248a2a3a14f90b1aa15c6fa17a013205d8baa71e",
+    "url": "docker hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6 GET /v1/sys/internal/specs/openapi?generic_mount_paths=true"
+   }
+  },
+  "image": "hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6",
+  "version": "2.2.2"
+ }
+}
