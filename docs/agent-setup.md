@@ -102,7 +102,7 @@ This is the step that decides whether a revoke breaks production. freshkey knows
 Search for intended readers, by the key name and by the secret's path or name:
 
 - Code and config in every repository you can reach: `rg -n -o -e '<KEY_NAME>' -e '<secret path or name>'` (`-o` prints only the match, never the rest of a line that may hold a hard-coded value), including Helm values, Terraform, Kubernetes manifests (`secretKeyRef`, `envFrom`, `secretName`), ECS task definitions (`secrets`, `valueFrom`), Lambda and Cloud Run environment settings, CI workflow files, Dockerfiles, cron jobs and notebooks.
-- Cloud Run services that read a secret, names only: `gcloud run services describe <service> --region <region> --format=json | jq -r '(.spec.template.spec.containers[].env[]? | select(.valueFrom.secretKeyRef) | "env \(.name) \(.valueFrom.secretKeyRef.name):\(.valueFrom.secretKeyRef.key)"), (.spec.template.spec.volumes[]? | select(.secret) | "volume \(.name) \(.secret.secretName)")'`. Run the same filter on `gcloud run jobs describe <job> --region <region> --format=json` with `.spec.template.spec.template.spec` in place of `.spec.template.spec`.
+- Cloud Run services that read a secret, names only: `gcloud run services describe <service> --region <region> --format=json | jq -r '(.spec.template.spec.containers[].env[]? | select(.valueFrom.secretKeyRef) | "env \(.name) \(.valueFrom.secretKeyRef.name):\(.valueFrom.secretKeyRef.key)"), (.spec.template.spec.containers[].env[]? | select(.value) | "plain env \(.name)"), (.spec.template.spec.volumes[]? | select(.secret) | "volume \(.name) \(.secret.secretName)")'`. Run the same filter on `gcloud run jobs describe <job> --region <region> --format=json` with `.spec.template.spec.template.spec` in place of `.spec.template.spec`. A `plain env` line names a value set directly on the service, which is how a value from Vault, AWS or any store other than Secret Manager usually reaches Cloud Run: match its name against the keys you are rotating, and list the service as a reader when it matches.
 - Workloads that mount a Kubernetes Secret: `kubectl get deploy,sts,ds,cronjob,job,pod -A -o json | jq -r '.items[] | select([.. | objects | (.secretName? // .secretKeyRef?.name? // .secretRef?.name? // .volumeAttributes?.secretProviderClass?)] | index("<secret>")) | "\(.kind) \(.metadata.namespace)/\(.metadata.name)"'`.
 
 Then list who is allowed to read each secret: the IAM bindings or policies on it (`gcloud secrets get-iam-policy <name>`, the secret's resource policy and the IAM policies that grant `secretsmanager:GetSecretValue`), Vault policies, Kubernetes RBAC, Infisical project members and machine identities. Every principal allowed to read it is a possible reader to account for.
@@ -120,7 +120,7 @@ Then search for actual readers in audit logs. Code search finds who should read;
 
 If no audit log covers a secret, write that down; it lowers how sure anyone can be that the list is complete, and the person must know before the first revoke.
 
-For each reader record how it picks up a new value: reads it on every call; reads it only when it starts (and what restarts it: every deploy, a manual restart, never); a mounted file or a sidecar with a refresh interval; a sync controller with an interval; baked into an image or an app release. Record whether something proves pickup (a rollout status, a deploy time, a status endpoint).
+For each reader record how it picks up a new value: reads it on every call; reads it only when it starts (and what restarts it: every deploy, a manual restart, never); a mounted file or a sidecar with a refresh interval; a sync controller with an interval; baked into an image or an app release. Record whether something proves pickup (a rollout status, a deploy time, a status endpoint). For a database password rotated with `postgres_ab`, also record whether the reader takes the user name from the store (`DB_USER`, or the whole `DATABASE_URL`) or hard-codes it: the login role flips on every rotation, so a hard-coded user breaks at the reader's next restart, before any revoke ([providers.md](providers.md#postgres_ab)). Move such a reader to the store's user before the first rotation.
 
 Finally, copies outside the store: the same value in a CI secret, a second store, a developer's laptop, a partner's system, a password manager. Search CI secret names for the key name. Laptops and partners you cannot search: they go into Ask 1 as a question.
 
@@ -517,7 +517,7 @@ Not covered by any pickup, needs a person: <reader: please restart it after the 
 ## If something goes wrong
 - A failure before the write leaves the store unchanged; the new key is deleted at the vendor.
 - <versioned store: a failed write rolls back to the pinned old version | unversioned store: there is no rollback; a failed step goes forward>.
-- Until revoke, the old key works. Nothing breaks by rotating; a reader can only break at revoke.
+- <most providers: Until revoke, the old key works. Nothing breaks by rotating; a reader can only break at revoke. | postgres_ab: Until revoke, the old role still logs in. The login role flips now, so a reader breaks at its next restart unless it takes the user name from the store; every reader above does.>
 
 ## Please confirm
 1. The reader list is complete as far as you know.

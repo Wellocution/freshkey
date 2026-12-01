@@ -106,8 +106,15 @@ def state_path() -> Path:
     return Path(base).expanduser() / STATE_FILE
 
 
+def env_journal() -> str | None:
+    value = os.environ.get("ROTATION_JOURNAL")
+    if value == "":
+        raise RotationError("ROTATION_JOURNAL is set but empty: set it to the shared journal, or unset it to use paths.journal")
+    return value
+
+
 def journal_target() -> str:
-    target = os.environ.get("ROTATION_JOURNAL") or default_journal()
+    target = env_journal() or default_journal()
     if not target:
         raise RotationError(
             f"no journal: set ROTATION_JOURNAL or paths.journal in {installation.config_path().name}"

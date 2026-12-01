@@ -18,7 +18,7 @@ The location `prod:/billing:ACME_API_TOKEN` is the field `ACME_API_TOKEN` of the
 | `registry.yaml` | `consumers` | every reader of the secret, each with how it picks up a new value |
 | `registry.yaml` | `risk`, `cadence`, `soak` | your choices; a soak of `1d` or more |
 
-After the first plan and before the first `--execute`, add `legacy_id` (the vendor's id for the current key) and `legacy_fp` (from `old.value_fps`) to the end of the `provider` block. A rotation that runs without them cannot be revoked by freshkey, and adding them later does not repair it.
+After the first plan and before the first `--execute`, add `legacy_id` (the vendor's id for the current key) and `legacy_fp` (from `old.value_fps`) to the end of the `provider` block. A rotation that runs without them cannot be revoked by freshkey until you add them and rerun the revoke.
 
 ## Policy
 

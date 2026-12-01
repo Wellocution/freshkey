@@ -207,11 +207,10 @@ class PostgresAB(Provider):
             )
         self.verify_timeout = float(engine.get("verify_timeout_s", 120))
         self.samples = int(engine.get("activity_samples", 3))
-        self.log_tables = tuple(
-            engine["betterstack_tables"]
-            if "betterstack_tables" in engine
-            else installation.usage_source_tables()
-        )
+        if "betterstack_tables" in engine:
+            self.log_tables = tuple(engine["betterstack_tables"])
+        else:
+            self.log_tables = installation.usage_source_tables() if self.reads_usage else ()
         if self.log_tables and (
             len(self.log_tables) != 2
             or not all(LOG_TABLE.match(table) for table in self.log_tables)

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from freshkey import cutover, operator_io, runner, state, window
+from freshkey import cutover, doctor, installation, operator_io, runner, state, window
 from freshkey.gate import Usage, UsageReading
 from freshkey.model import Location
 from freshkey.providers.base import Context
@@ -497,3 +497,12 @@ def test_a_propagate_abandoned_before_give_backs_existed_is_given_back(keyed):
     mint_intent.reconcile(runner.build(keyed, ctx(fake)), {})
     assert RecordingVendor.abandoned == ["k1"]
     assert mint_intent.pending(runner.build(keyed, ctx(fake))) == []
+
+
+def test_an_empty_rotation_journal_refuses_instead_of_falling_back_to_the_checkout(monkeypatch):
+    monkeypatch.setenv("ROTATION_JOURNAL", "")
+    monkeypatch.setattr(installation, "settings", lambda: {"paths": {"journal": "journal.jsonl"}, "journal": {"shared": "s3://bucket/journal.jsonl"}})
+    with pytest.raises(RotationError, match="set but empty"):
+        state.journal_target()
+    with pytest.raises(RotationError, match="set but empty"):
+        doctor.journal_check()

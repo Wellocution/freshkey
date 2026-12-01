@@ -93,6 +93,7 @@ def store_checks(reg) -> list[Check]:
 
 def journal_check() -> Checked:
     """The shared journal when configured, else the one executed steps go to (ROTATION_JOURNAL or paths.journal)."""
+    state.env_journal()
     if "shared" in installation.settings()["journal"]:
         journal = installation.shared_journal()
     else:
