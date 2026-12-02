@@ -110,14 +110,23 @@ class ProviderSpec:
 class StoreSpec:
     """What the core and the offline check know of a store type without importing it: the factory that builds it
     (`package.module:function`, called as `factory(config, base) -> InstalledStore` and imported on first use) and the
-    capabilities every store it builds has. The store class reads its `capabilities` from here."""
+    capabilities every store it builds has. The store class reads its `capabilities` from here. An optional
+    `permissions` (`package.module:function`, called as `function(config, locations) -> Permissions`) says what the store
+    needs on those locations from its settings alone, so `freshkey grants` signs in to nothing; without it, grants asks
+    the built store."""
 
     factory: str
     capabilities: StoreCapabilities
+    permissions: str | None = None
 
     def build(self, config: dict, base):
-        module, _, name = self.factory.partition(":")
-        return getattr(import_module(module), name)(config, base)
+        return imported(self.factory)(config, base)
+
+
+def imported(target: str):
+    """The object a `package.module:name` string names, its module imported now."""
+    module, _, name = target.partition(":")
+    return getattr(import_module(module), name)
 
 
 def provider_specs() -> dict[str, ProviderSpec]:

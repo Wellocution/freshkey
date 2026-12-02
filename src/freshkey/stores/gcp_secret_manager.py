@@ -56,6 +56,38 @@ def _payload(response: dict, where: str) -> Secret:
         raise RotationError(f"{where}: payload is not UTF-8 text") from None
 
 
+def _lane(environments: dict[str, tuple[str, str]], location: Location) -> tuple[str, str]:
+    lane = environments.get(location.env)
+    if lane is None:
+        raise RotationError(f"{location}: no GCP project for environment {location.env}")
+    return lane
+
+
+def _secret(environments: dict[str, tuple[str, str]], location: Location) -> str:
+    project, prefix = _lane(environments, location)
+    parts = [*(p for p in location.path.split("/") if p), location.key]
+    if any("-" in part for part in parts):
+        raise RotationError(f"{location}: a path segment or key holding '-' could share its secret id with another location")
+    name = prefix + "-".join(parts)
+    if not SECRET_NAME.match(name):
+        raise RotationError(f"{location}: {name} is not a valid Secret Manager secret id")
+    return f"projects/{project}/secrets/{name}"
+
+
+def _permissions(environments: dict[str, tuple[str, str]], locations: list[Location]) -> Permissions:
+    return Permissions(
+        grants={Grant("gcp", permission, _secret(environments, location)) for location in locations for permission in PERMISSIONS}
+    )
+
+
+def _lanes(config: dict) -> dict[str, tuple[str, str]]:
+    return {env: (entry["project"], entry.get("prefix", "")) for env, entry in config["environments"].items()}
+
+
+def settings_permissions(config: dict, locations: list[Location]) -> Permissions:
+    return _permissions(_lanes(config), locations)
+
+
 class GcpSecretManagerStore(NoTopology):
     capabilities = GCP_SECRET_MANAGER.capabilities
 
@@ -67,20 +99,10 @@ class GcpSecretManagerStore(NoTopology):
         self._environments = dict(environments)
 
     def _lane(self, location: Location) -> tuple[str, str]:
-        lane = self._environments.get(location.env)
-        if lane is None:
-            raise RotationError(f"{location}: no GCP project for environment {location.env}")
-        return lane
+        return _lane(self._environments, location)
 
     def _secret(self, location: Location) -> str:
-        project, prefix = self._lane(location)
-        parts = [*(p for p in location.path.split("/") if p), location.key]
-        if any("-" in part for part in parts):
-            raise RotationError(f"{location}: a path segment or key holding '-' could share its secret id with another location")
-        name = prefix + "-".join(parts)
-        if not SECRET_NAME.match(name):
-            raise RotationError(f"{location}: {name} is not a valid Secret Manager secret id")
-        return f"projects/{project}/secrets/{name}"
+        return _secret(self._environments, location)
 
     def _json(self, method: str, url: str, where: str, **arguments) -> dict:
         response = self._client.request(method, url, **arguments)
@@ -170,9 +192,7 @@ class GcpSecretManagerStore(NoTopology):
         return []
 
     def permissions(self, locations: list[Location]) -> Permissions:
-        return Permissions(
-            grants={Grant("gcp", permission, self._secret(location)) for location in locations for permission in PERMISSIONS}
-        )
+        return _permissions(self._environments, locations)
 
     def _held(self, resource: str, permissions: list[str]) -> set[str]:
         return set(
@@ -220,12 +240,16 @@ class GcpSecretManagerStore(NoTopology):
 
 
 class GoogleAuth(httpx.Auth):
-    """A bearer token from google-auth credentials, refreshed through httpx when it has expired."""
+    """A bearer token from the google-auth credentials `load()` returns, called on the first request, and refreshed
+    through httpx when it has expired."""
 
-    def __init__(self, credentials):
-        self._credentials = credentials
+    def __init__(self, load):
+        self._load = load
+        self._credentials = None
 
     def auth_flow(self, request: httpx.Request):
+        if self._credentials is None:
+            self._credentials = self._load()
         if not self._credentials.valid:
             self._credentials.refresh(_TokenRequest())
         request.headers["Authorization"] = f"Bearer {self._credentials.token}"
@@ -254,9 +278,5 @@ def from_settings(config: dict, base: Path) -> GcpSecretManagerStore:
 
     credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
     return GcpSecretManagerStore(
-        httpx.Client(base_url=API, auth=GoogleAuth(credentials), timeout=30),
-        {
-            env: (entry["project"], entry.get("prefix", ""))
-            for env, entry in config["environments"].items()
-        },
+        httpx.Client(base_url=API, auth=GoogleAuth(lambda: credentials), timeout=30), _lanes(config)
     )

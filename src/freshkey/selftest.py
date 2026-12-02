@@ -4,7 +4,9 @@
 environment of the named store, deleted at the end whether the checks pass or fail. It touches no other secret. It
 writes, so it runs only on `--yes`; without it a terminal asks, and a run with no terminal exits 77 with the
 `needs_approval` record. Exits 0 when every check passes (or does not apply), 1 when one fails or cleanup could not
-delete what it made, 2 on a usage error; `--json` prints one document (`schema_version` 1)."""
+delete what it made, 2 on a usage error: an unknown store or environment, or a store whose plugin cannot make
+throwaway secrets (such as `env-files`), which selftest does not support; `--json` prints one document
+(`schema_version` 1)."""
 
 import argparse
 import json
@@ -44,11 +46,8 @@ def run_checks(subject: store_checks.Subject, seeded: list[dict[Location, Secret
     return results
 
 
-def selftest(config: dict, env: str, a: Location, b: Location, other: Location) -> list[dict]:
+def selftest(store, config: dict, env: str, a: Location, b: Location, other: Location) -> list[dict]:
     """The checks, with the throwaway secrets made first and deleted last; creation and cleanup are checks too."""
-    store = installation.built_store(config)
-    if not hasattr(store, "create_throwaway"):
-        raise RotationError(f"store type {config['type']} cannot make throwaway secrets")
     outsider = installation.built_store(config)
     groups = [{a: "selftest-a", b: "selftest-b"}, {other: "selftest-c"}]
     made: list[list[Location]] = []
@@ -135,7 +134,15 @@ def main(argv: list[str]) -> int:
     if not answer:
         return refused(args, "not approved; nothing created", 1)
     try:
-        results = selftest(config, env, a, b, other)
+        store = installation.built_store(config)
+        if not hasattr(store, "create_throwaway"):
+            return refused(
+                args,
+                f"not supported for store {args.store} (type {config['type']}): its plugin cannot make "
+                "throwaway secrets; nothing created. `freshkey doctor` checks it read-only",
+                2,
+            )
+        results = selftest(store, config, env, a, b, other)
     except RotationError as error:
         results = [{"check": "sign_in", "status": "failed", "detail": str(error)}]
     ok = all(result["status"] != "failed" for result in results)

@@ -134,6 +134,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "freshkey.schema" = ["*.json"]
+"freshkey.quickstart" = ["*.yaml"]
 
 [tool.uv]
 exclude-newer = "7 days"

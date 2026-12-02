@@ -113,10 +113,19 @@ def runbook_root(registry_path: Path) -> Path:
     return installation.path("runbooks") if "runbooks" in installation.settings()["paths"] else registry_path.parent
 
 
-def result(path: Path, strict: bool) -> dict:
-    problems = config_problems()
+def result(path: Path | None, strict: bool) -> tuple[str, dict]:
+    """The document, and the file whose problems it holds: the installation config's, else the registry's."""
+    try:
+        problems = config_problems()
+    except RotationError as error:
+        problems = [str(error)]
     if problems:
-        return {"ok": False, "problems": problems}
+        return installation.config_path().name, {"ok": False, "problems": problems}
+    path = path or registry.default_registry()
+    return path.name, registry_result(path, strict)
+
+
+def registry_result(path: Path, strict: bool) -> dict:
     reg, problems = registry_problems(yaml.safe_load(path.read_text()))
     if reg is not None:
         problems += registry_extra_problems(reg)
@@ -136,9 +145,9 @@ def main(argv: list[str]) -> int:
     if args.config:
         installation.use_config(args.config)
     try:
-        found = result(args.registry or registry.default_registry(), args.strict)
+        checked, found = result(args.registry, args.strict)
     except RotationError as error:
-        found = {"ok": False, "problems": [str(error)]}
+        checked, found = "registry", {"ok": False, "problems": [str(error)]}
     if args.json:
         print(json.dumps({"schema_version": 1, **found}))
     elif found["ok"]:
@@ -146,7 +155,7 @@ def main(argv: list[str]) -> int:
             print(f"warning: {warning}")
         print(f"registry OK: {found['credentials']} credentials")
     else:
-        print(f"registry check FAILED ({len(found['problems'])} problem(s)):")
+        print(f"{checked} check FAILED ({len(found['problems'])} problem(s)):")
         for problem in found["problems"]:
             print(f"  - {problem}")
     return 0 if found["ok"] else 1

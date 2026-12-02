@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
-"""`freshkey grants [--config <file>] [--registry <file>] [--format text|json|aws|gcp|vault|kubernetes]`: what the
-runner identity needs for the window's entries, collected from every plugin's `permissions`: each store on the
+"""`freshkey grants [--config <file>] [--registry <file>] [--format text|json|aws|gcp|vault|kubernetes] [--json]`: what
+the runner identity needs for the window's entries, collected from every plugin's `permissions`: each store on the
 locations the entries read and write, each provider, each pickup target, the journal (the shared one when configured),
 the kill switch and the usage source. Each grant names the entries or plugins that need it. `aws` prints one IAM policy,
 `gcp` the permissions by resource and the role bindings, `vault` a policy, `kubernetes` a Role per namespace; `text`
 lists everything, including what no format renders (a store whose plugin names no grants, GitHub token permissions,
-Postgres privileges, the CLIs the host needs). It builds each store as the operator's login does, reads nothing from
-them, and never applies a grant: a person reviews the output and applies it. `freshkey doctor` then checks it, but on
-the store it asks for read and write on every registry entry's locations, so it also reports what entries outside the
-window would need."""
+Postgres privileges, the CLIs the host needs). It needs no login or cluster: each first-party store's grants follow from
+its settings, and a third-party store whose spec names no `permissions` is built as the operator's login does. It reads
+nothing from any platform and never applies a grant: a person reviews the output and applies it. `freshkey doctor` then
+checks it, but on the store it asks for read and write on every registry entry's locations, so it also reports what
+entries outside the window would need."""
 
 import argparse
 import json
@@ -64,7 +65,8 @@ def window_credentials(reg) -> tuple[list, list[str]]:
 
 
 def collect(reg) -> Needs:
-    """Offline but for building each store, the journal, the kill switch and the usage source from the config."""
+    """Offline: the first-party stores answer from their settings, and the journal, kill switch and usage source are
+    built without signing in; a third-party store whose spec cannot answer is built as the operator's login does."""
     needs = Needs()
     stores, default = installation.store_settings()
     kinds = pickup.consumers()
@@ -73,17 +75,17 @@ def collect(reg) -> Needs:
         for target in pickup.targets(credential):
             needs.add(f"{credential.id} pickup {target['kind']}", kinds[target["kind"]].permissions(target), default)
     for name, config in sorted(stores.items()):
-        built = installation.built_store(config)
-        if not hasattr(built, "permissions"):
+        permissions = installation.store_permissions(config)
+        if permissions is None:
             if needs.store_reads.get(name):
                 needs.ungranted_stores.add(name)
             continue
         writes = needs.store_writes.get(name, set())
         reads = needs.store_reads.get(name, set()) - writes
         if writes:
-            needs.add(f"store {name}", built.permissions(sorted(writes, key=str)))
+            needs.add(f"store {name}", permissions(sorted(writes, key=str)))
         if reads:
-            read_only = built.permissions(sorted(reads, key=str))
+            read_only = permissions(sorted(reads, key=str))
             read_only.grants = {grant for grant in read_only.grants if grant.action not in STORE_WRITE_ACTIONS}
             needs.add(f"store {name}", read_only)
     state.env_journal()
@@ -253,14 +255,20 @@ def render(needs: Needs, reg_ids: list[str], skipped: list[str], fmt: str) -> st
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="freshkey grants", description=__doc__, parents=[installation.config_option()])
     parser.add_argument("--registry", type=Path, help="default: the installation's paths.registry")
-    parser.add_argument("--format", choices=FORMATS, default="text")
+    parser.add_argument("--format", choices=FORMATS)
+    parser.add_argument("--json", action="store_true", help="the same as --format json")
     args = parser.parse_args(argv)
+    if args.json and args.format not in (None, "json"):
+        parser.error("--json is --format json; pass one format")
+    args.format = "json" if args.json else args.format or "text"
     if args.config:
         installation.use_config(args.config)
     try:
         reg = registry.load(args.registry)
         needs = collect(reg)
     except RotationError as error:
+        if args.json:
+            print(json.dumps({"schema_version": SCHEMA_VERSION, "error": str(error)}))
         print(f"freshkey grants: {error}", file=sys.stderr)
         return 1
     credentials, skipped = window_credentials(reg)

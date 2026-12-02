@@ -1,0 +1,27 @@
+version: 2
+credentials:
+  - id: acme-api-token
+    locations: ["prod:/billing:ACME_API_TOKEN"]
+    vendor: acme
+    provider:
+      module: http_token
+      base_url: http://127.0.0.1:8765
+      management_token: prod:/acme-admin:ACME_ADMIN_TOKEN
+      mint: {path: /v1/keys, body: {name: freshkey, scopes: [billing:write]}, value: data.secret, id: data.id}
+      verify: {path: /v1/me}
+      list: {path: /v1/keys, items: data, id: id}
+      revoke: {path: "/v1/keys/{id}"}
+      legacy_id: key_seed
+      legacy_fp: 1de73461
+    risk: R3
+    mechanism: custom
+    cadence: 7d
+    last_rotated: null
+    soak: 10m
+    copies_outside_store: []
+    consumers:
+      - {kind: plain, name: billing worker, pickup: restart, notes: "reads secrets/prod/billing.env when it starts"}
+    usage_signal: none; the key API reports no per-key use
+    verify: GET /v1/me with the new key
+    runbook: null
+    notes: "Demo entry for freshkey demo-vendor. A real entry uses an https base_url and a soak of 1d or more."

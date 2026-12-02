@@ -10,12 +10,13 @@ freshkey <credential-id> --resolve-incomplete [--execute]
                                                      close a write that stopped part-way, from what the store serves
 freshkey import <credential-id> --old-version <n> --rotated-at <iso> [--execute]
                                                      record a rotation done before freshkey, so --revoke can finish it
+freshkey init                                        write the local quickstart folder here (env-files and demo-vendor)
 freshkey due                                         offline reminders for credentials a person rotates
 freshkey window [--execute]                          the scheduled run over every enrolled credential
 freshkey window --lanes                              read-only: which units run side by side, which take turns and why
 freshkey window --retire --execute                   the hourly retirement pass: revokes, clears and trims due between windows
 freshkey check [--strict] [--json]                   the config and registry, offline
-freshkey grants [--format F]                         what the runner needs for the window, per platform
+freshkey grants [--format F]                         what the runner needs for the window, per platform; offline
 freshkey doctor [--json]                             what each configured plugin can reach and is allowed; read-only
 freshkey selftest --store <name> [--yes]             the store contract, live, on a throwaway secret it deletes after
 freshkey demo-vendor [--port 8765]                   a stand-in vendor key API on 127.0.0.1 for the local quickstart
@@ -23,10 +24,10 @@ freshkey demo-vendor [--port 8765]                   a stand-in vendor key API o
 --config <file> names the installation config; without it, FRESHKEY_CONFIG, else ./freshkey.yaml.
 FRESHKEY_HEADLESS=1 runs freshkey as a scheduled runner: it signs in with the runner's own identity, never prompts, and
 sends its events to the installation's event sink; `window` also sends a message when something needs a person.
---json prints one JSON document on stdout (schema_version 1). A credential command exits 0 when done or when there is
-nothing to do, 75 when a gate has not passed yet (`waiting`), 77 when a person must approve the step named in
-`needs_approval` (rerun with --approve <step> only on their yes; an `interactive` step is run by the person in a
-terminal), 1 on failure and 2 on bad arguments.
+--json prints one JSON document on stdout (schema_version 1); on `grants` it is --format json. A credential command
+exits 0 when done or when there is nothing to do, 75 when a gate has not passed yet (`waiting`), 77 when a person must
+approve the step named in `needs_approval` (rerun with --approve <step> only on their yes; an `interactive` step is run
+by the person in a terminal), 1 on failure and 2 on bad arguments.
 """
 
 import argparse
@@ -49,6 +50,7 @@ from . import (
     extras,
     installation,
     parallel,
+    quickstart,
     registry,
     retirement,
     runner,
@@ -178,11 +180,12 @@ def report_to_sink(client, send) -> str | None:
 
 
 def unexpected(error: Exception, out) -> int:
-    """Any failure but a RotationError: frames and types on stderr, never its message; one document when `out` is set."""
-    print_frames(error)
+    """Any failure but a RotationError: frames and types on stderr, never its message; one document when `out` is set.
+    A missing optional extra is one line naming the extra to install, with no frames."""
     if isinstance(error, ModuleNotFoundError) and (extra := extras.for_module(error.name or "")):
         message = f"module {error.name} is not installed: {extras.install_hint(extra)}"
     else:
+        print_frames(error)
         message = f"unexpected {type(error).__name__}; the traceback is on stderr"
     if out is None:
         print(f"freshkey: {message}", file=sys.stderr)
@@ -192,6 +195,7 @@ def unexpected(error: Exception, out) -> int:
 
 
 SUBCOMMANDS = {
+    "init": quickstart.main,
     "check": check.main,
     "doctor": doctor.main,
     "grants": grants.main,
@@ -220,7 +224,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"freshkey {__version__}")
     parser.add_argument(
         "target",
-        help="registry credential id, `import`, `window`, `due`, `check`, `doctor`, `selftest` or `demo-vendor`",
+        help="registry credential id, `import`, `window`, `due`, `init`, `check`, `grants`, `doctor`, `selftest` or "
+        "`demo-vendor`",
     )
     parser.add_argument("credential", nargs="?", help="credential id after `import`")
     mode = parser.add_mutually_exclusive_group()

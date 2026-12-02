@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## Unreleased
+
+- `freshkey init` writes the local quickstart (the `examples/env-files` installation, its two `.env` files and the kill switch file) into the working directory, so `freshkey check --strict` passes at once; it refuses, writing nothing, when any of those files exists.
+- With no `freshkey.yaml`, every command's error now points at `freshkey init`, the local quickstart and `examples/`. `freshkey check` labels a config failure with the config's file name instead of "registry check FAILED", and `freshkey doctor` ends with a count per status (`doctor: 0 failed, 5 unchecked`, `doctor FAILED: 1 failed, ...`) instead of "checks passed" or "missing grants: none".
+- `freshkey grants` signs in to nothing: the `vault-kv2`, `kubernetes`, `aws-secrets-manager` and `gcp-secret-manager` stores give their grants from their settings (a new optional `StoreSpec.permissions`), and the Cloud Storage journal and kill switch sign in on their first request. Every folder in `examples/` works without a token, kubeconfig or cloud login. `grants --json` is `--format json`.
+- A missing optional extra is one line naming the extra to install, with no traceback; a missing kubeconfig is one line too.
+- `freshkey selftest` on a store whose plugin cannot make throwaway secrets (such as `env-files`) says it is not supported and exits 2, like an unknown store, instead of failing with exit 1.
+- `freshkey demo-vendor` on a port in use says so in one line and suggests `--port`.
+- `docs/reference/cli.md` now holds every subcommand's `--help`.
+
 ## 0.3.1
 
 - A Render deploy that failed because Render could not pull its image (an `image_pull_failed` event between the deploy's start and end) is deployed once more, in the health check of a sync-redeployed service and for an API-awaited deploy; the retry going live passes. A second failure, or a failed deploy with no such event, fails as before.

@@ -69,16 +69,7 @@ class VaultKv2Store(NoTopology):
         self._environments = dict(environments)
 
     def _kv(self, location: Location) -> tuple[str, str]:
-        lane = self._environments.get(location.env)
-        if lane is None:
-            raise RotationError(f"{location}: no Vault mount for environment {location.env}")
-        mount, prefix = lane
-        parts = [part for part in [*prefix.split("/"), *location.path.split("/")] if part]
-        if any(part in (".", "..") for part in parts):
-            raise RotationError(f"{location}: path may not contain . or ..")
-        if not parts:
-            raise RotationError(f"{location}: names no KV path")
-        return mount, "/".join(parts)
+        return _kv(self._environments, location)
 
     def _get(self, url: str, params: dict | None = None) -> dict | None:
         response = self._client.get(url, params=params)
@@ -168,16 +159,7 @@ class VaultKv2Store(NoTopology):
         return []
 
     def permissions(self, locations: list[Location]) -> Permissions:
-        """Read and update on each KV secret's data and read on its metadata: the store never creates a secret."""
-        grants = set()
-        for location in locations:
-            mount, path = self._kv(location)
-            grants |= {
-                Grant("vault", "read", f"{mount}/data/{path}"),
-                Grant("vault", "update", f"{mount}/data/{path}"),
-                Grant("vault", "read", f"{mount}/metadata/{path}"),
-            }
-        return Permissions(grants=grants)
+        return _permissions(self._environments, locations)
 
     def doctor(self, locations: list[Location]) -> grant_checks.Checked:
         return grant_checks.vault(self._client, self.permissions(locations).grants)
@@ -194,6 +176,40 @@ class VaultKv2Store(NoTopology):
     def delete_throwaway(self, locations: list[Location]) -> None:
         for mount, path in sorted({self._kv(location) for location in locations}):
             _check(self._client.delete(f"/v1/{mount}/metadata/{path}"), f"delete {mount}/{path}")
+
+
+def _kv(environments: dict[str, tuple[str, str]], location: Location) -> tuple[str, str]:
+    lane = environments.get(location.env)
+    if lane is None:
+        raise RotationError(f"{location}: no Vault mount for environment {location.env}")
+    mount, prefix = lane
+    parts = [part for part in [*prefix.split("/"), *location.path.split("/")] if part]
+    if any(part in (".", "..") for part in parts):
+        raise RotationError(f"{location}: path may not contain . or ..")
+    if not parts:
+        raise RotationError(f"{location}: names no KV path")
+    return mount, "/".join(parts)
+
+
+def _permissions(environments: dict[str, tuple[str, str]], locations: list[Location]) -> Permissions:
+    """Read and update on each KV secret's data and read on its metadata: the store never creates a secret."""
+    grants = set()
+    for location in locations:
+        mount, path = _kv(environments, location)
+        grants |= {
+            Grant("vault", "read", f"{mount}/data/{path}"),
+            Grant("vault", "update", f"{mount}/data/{path}"),
+            Grant("vault", "read", f"{mount}/metadata/{path}"),
+        }
+    return Permissions(grants=grants)
+
+
+def _lanes(config: dict) -> dict[str, tuple[str, str]]:
+    return {env: (entry["mount"], entry.get("prefix", "")) for env, entry in config["environments"].items()}
+
+
+def settings_permissions(config: dict, locations: list[Location]) -> Permissions:
+    return _permissions(_lanes(config), locations)
 
 
 def _environment(name: str) -> str:
@@ -227,10 +243,4 @@ def from_settings(config: dict, base: Path) -> VaultKv2Store:
     headers = {"X-Vault-Namespace": config["namespace"]} if config.get("namespace") else {}
     client = httpx.Client(base_url=config["address"], headers=headers, timeout=30, transport=_Transport())
     client.headers["X-Vault-Token"] = _token(client, config["auth"], base)
-    return VaultKv2Store(
-        client,
-        {
-            env: (entry["mount"], entry.get("prefix", ""))
-            for env, entry in config["environments"].items()
-        },
-    )
+    return VaultKv2Store(client, _lanes(config))
