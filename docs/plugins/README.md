@@ -128,6 +128,8 @@ uv tool install --with ./acme-freshkey freshkey
 freshkey check --json
 ```
 
+On a scheduled runner, install your plugin package and freshkey together from your package's lock: [deploy/README.md](../../deploy/README.md#your-own-plugins).
+
 ### 5. Pick the tier
 
 The record states the tier the plugin has earned: `documented`, `emulated` or `verified` (see [../connectors/README.md](../connectors/README.md#support-tiers)).

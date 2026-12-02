@@ -41,6 +41,32 @@ uv pip install --python /opt/freshkey/venv --require-hashes -r requirements-aws.
 
 The [container](container/) recipe installs from the repository's `uv.lock` instead.
 
+## Your own plugins
+
+Providers, pickup kinds or a store that only your organization uses belong in your own package, never in a fork of freshkey ([plugins/README.md](../docs/plugins/README.md)). That package depends on freshkey at an exact version with the extras your installation needs, registers its plugins as entry points, and is a good home for the installation folder too:
+
+```toml
+[project]
+name = "acme-rotation"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["freshkey[aws]==<version>"]
+
+[project.entry-points."freshkey.providers"]
+acme_key = "acme_rotation.providers:ACME_KEY"
+```
+
+Run `uv lock` in it and commit the lock. The runner then installs your package and freshkey from that one hash-pinned lock, in place of a release's `requirements-<extra>.txt`:
+
+```bash
+cd /opt/freshkey/acme-rotation    # your package, with its uv.lock
+UV_PYTHON_INSTALL_DIR=/opt/freshkey/python UV_PROJECT_ENVIRONMENT=/opt/freshkey/venv \
+  uv sync --frozen --no-dev --python 3.12
+/opt/freshkey/venv/bin/freshkey check --json
+```
+
+`freshkey check` fails on a registry entry whose `provider.module` or pickup `kind` no installed package registers. To upgrade freshkey, bump the pin and re-lock in your package, run your plugins' contract tests (`freshkey[test]`) against the new version, then install the new lock on the runner.
+
 ## The kill switch
 
 `freshkey.yaml` names one switch. The window reads it before each unit and while it waits: only the text `false` lets it run, and an unreadable switch stops the window. When the window stops on a failure it sets the switch itself, so the runner's identity needs read and write on it. A person resumes by writing `false`.
