@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
-## Unreleased
+## 0.3.2
 
 - `freshkey init` writes the local quickstart installation (config, registry, two `.env` files and the kill switch file) into the working directory, so `freshkey check --strict` passes at once; it refuses, writing nothing, when any of those files exists. Its config and registry move from `examples/env-files` into the package.
 - With no `freshkey.yaml`, every command's error now points at `freshkey init` and the local quickstart. `freshkey doctor` ends with a count per status (`doctor: 0 failed, 5 unchecked`, `doctor FAILED: 1 failed, ...`) instead of "checks passed" or "missing grants: none".
