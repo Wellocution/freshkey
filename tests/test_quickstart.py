@@ -21,5 +21,5 @@ def test_selftest_on_a_store_that_cannot_make_throwaway_secrets_is_a_usage_error
     monkeypatch.chdir(tmp_path)
     cli.main(["init"])
     capsys.readouterr()
-    assert cli.main(["selftest", "--store", "env-files", "--config", str(tmp_path / "freshkey.yaml"), "--json"]) == 2
+    assert cli.main(["selftest", "--store", "env-files", "--yes", "--config", str(tmp_path / "freshkey.yaml"), "--json"]) == 2
     assert "not supported for store env-files" in json.loads(capsys.readouterr().out)["error"]

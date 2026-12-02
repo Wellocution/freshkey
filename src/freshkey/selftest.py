@@ -14,7 +14,7 @@ import os
 import secrets
 import sys
 
-from . import installation, plugins, store_checks
+from . import installation, store_checks
 from .model import Location
 from .secret import RotationError, Secret
 
@@ -46,9 +46,8 @@ def run_checks(subject: store_checks.Subject, seeded: list[dict[Location, Secret
     return results
 
 
-def selftest(config: dict, env: str, a: Location, b: Location, other: Location) -> list[dict]:
+def selftest(store, config: dict, env: str, a: Location, b: Location, other: Location) -> list[dict]:
     """The checks, with the throwaway secrets made first and deleted last; creation and cleanup are checks too."""
-    store = installation.built_store(config)
     outsider = installation.built_store(config)
     groups = [{a: "selftest-a", b: "selftest-b"}, {other: "selftest-c"}]
     made: list[list[Location]] = []
@@ -113,11 +112,6 @@ def main(argv: list[str]) -> int:
         if args.store not in stores:
             raise RotationError(f"no store named {args.store!r}; configured: {', '.join(sorted(stores))}")
         config = stores[args.store]
-        if not plugins.load(plugins.STORES, config["type"]).throwaway:
-            raise RotationError(
-                f"not supported for store {args.store} (type {config['type']}): its plugin cannot make throwaway "
-                "secrets; nothing created. `freshkey doctor` checks it read-only"
-            )
         environments = sorted(config.get("environments") or {})
         env = args.env or (environments[0] if len(environments) == 1 else None)
         if env not in environments:
@@ -140,7 +134,15 @@ def main(argv: list[str]) -> int:
     if not answer:
         return refused(args, "not approved; nothing created", 1)
     try:
-        results = selftest(config, env, a, b, other)
+        store = installation.built_store(config)
+        if not hasattr(store, "create_throwaway"):
+            return refused(
+                args,
+                f"not supported for store {args.store} (type {config['type']}): its plugin cannot make "
+                "throwaway secrets; nothing created. `freshkey doctor` checks it read-only",
+                2,
+            )
+        results = selftest(store, config, env, a, b, other)
     except RotationError as error:
         results = [{"check": "sign_in", "status": "failed", "detail": str(error)}]
     ok = all(result["status"] != "failed" for result in results)

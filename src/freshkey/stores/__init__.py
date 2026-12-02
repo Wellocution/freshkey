@@ -19,25 +19,21 @@ AWS_SECRETS_MANAGER = StoreSpec(
     "freshkey.stores.aws_secrets_manager:from_settings",
     StoreCapabilities(versioned=True, references=False, topology=False),
     "freshkey.stores.aws_secrets_manager:settings_permissions",
-    throwaway=True,
 )
 GCP_SECRET_MANAGER = StoreSpec(
     "freshkey.stores.gcp_secret_manager:from_settings",
     StoreCapabilities(versioned=True, references=False, topology=False),
     "freshkey.stores.gcp_secret_manager:settings_permissions",
-    throwaway=True,
 )
 KUBERNETES = StoreSpec(
     "freshkey.stores.kubernetes:from_settings",
     StoreCapabilities(versioned=False, references=False, topology=False),
     "freshkey.stores.kubernetes:settings_permissions",
-    throwaway=True,
 )
 VAULT_KV2 = StoreSpec(
     "freshkey.stores.vault_kv2:from_settings",
     StoreCapabilities(versioned=True, references=False, topology=False),
     "freshkey.stores.vault_kv2:settings_permissions",
-    throwaway=True,
 )
 
 

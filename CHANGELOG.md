@@ -8,7 +8,7 @@ Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor 
 - With no `freshkey.yaml`, every command's error now points at `freshkey init` and the local quickstart. `freshkey doctor` ends with a count per status (`doctor: 0 failed, 5 unchecked`, `doctor FAILED: 1 failed, ...`) instead of "checks passed" or "missing grants: none".
 - `freshkey grants` no longer builds or signs in to any store: a store gives its grants from its settings through a new optional `StoreSpec.permissions`, and a store without it (`env-files`, `infisical`) is listed with the locations to grant in its own access rules, as before. The Cloud Storage journal and kill switch sign in on their first request. Every folder in `examples/` works without a token, kubeconfig or cloud login.
 - A missing optional extra is one line naming the extra to install, with no traceback; a missing kubeconfig is one line too.
-- `freshkey selftest` on a store whose plugin cannot make throwaway secrets (such as `env-files`) says it is not supported and exits 2, like an unknown store, before it asks for a yes, instead of failing with exit 1 after one. A store plugin declares support with the new `StoreSpec.throwaway`.
+- `freshkey selftest` on a store whose plugin cannot make throwaway secrets (such as `env-files`) says it is not supported and exits 2, like an unknown store, instead of failing with exit 1.
 - `freshkey demo-vendor` on a port in use says so in one line and suggests `--port`.
 - `docs/reference/cli.md` now holds every subcommand's `--help`.
 
