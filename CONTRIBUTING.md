@@ -24,7 +24,7 @@ python scripts/scrub.py                   # SPDX lines plus a gitleaks scan, if 
 
 Every Python file starts with `# SPDX-License-Identifier: FSL-1.1-ALv2` (after a shebang, if any); `python scripts/spdx_headers.py` adds it to new files.
 
-`scrub.py` also takes `--deny-list FILE` (or `FRESHKEY_DENY_LIST`): the publisher's leak check, which fails when a file name or line in the tree matches a pattern the maintainers keep private, such as an internal host or account name. It runs only before a release is published; without a deny-list it skips that check and says so, and nothing in freshkey runs it for users. `scripts/deny-list.template.txt` shows the format.
+`scrub.py` also takes `--deny-list FILE` (or `FRESHKEY_DENY_LIST`): the publisher's leak check, which fails when a file name or line in the tree matches a pattern the maintainers keep private, such as an internal host or account name. CI runs it from a maintainers' secret on every push to main, every pull request from a branch of this repository and the release build's sdist and wheel; a pull request from a fork skips it, and a maintainer's scan before merging covers it. Without a deny-list it skips that check and says so, and nothing in freshkey runs it for users. `scripts/deny-list.template.txt` shows the format.
 
 ## Tests never reach the network
 
