@@ -21,7 +21,7 @@ The block needs `uv` on the VM; `UV_PYTHON_INSTALL_DIR` keeps a downloaded Pytho
 
 Put `freshkey.yaml`, the registry and the files its `paths` name in `/etc/freshkey/`, readable by `freshkey`. Edit `ROTATION_JOURNAL` in `run-window.sh` to your `journal.shared`.
 
-`flock` keeps a second window from starting while one runs, and `timeout` must be a few minutes longer than `window.budget_minutes` (the default 60 here). Rotate `/var/log/freshkey/window.log` with logrotate, or send it to your log shipper.
+freshkey itself keeps a second window or retirement pass from starting while one runs (a lock in the state directory). The second line runs the retirement pass hourly; delete it if you do not want one. A window waits up to 45 minutes for a running pass, so its `timeout` is `window.budget_minutes` (the default 60 here) plus that wait plus a margin. Rotate `/var/log/freshkey/window.log` with logrotate, or send it to your log shipper.
 
 ## Minimum identity
 

@@ -91,7 +91,7 @@ journal:
 
 ## Sizing the timeout
 
-`window.budget_minutes` in `freshkey.yaml` is how long a window may run before it stops starting new work. Give the scheduler a hard timeout a few minutes longer than that budget, and never let two windows of one installation overlap: each recipe shows how.
+`window.budget_minutes` in `freshkey.yaml` is how long a window may run before it stops starting new work. Give the scheduler a hard timeout a few minutes longer than that budget, and never let two windows of one installation overlap: each recipe shows how. freshkey also holds a lock in the state directory while `window --execute` or `window --retire --execute` runs. The retirement pass skips when it cannot take it; a window waits up to 45 minutes for it, so with the pass scheduled add 45 minutes to the window's timeout. The lock covers runs that share one state directory on one machine; on a scheduler that starts each run on a fresh machine, use its own no-overlap setting for both jobs.
 
 ## Least privilege
 

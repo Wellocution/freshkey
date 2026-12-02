@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## 0.2.0
+
+- `freshkey window --retire --execute`, the retirement pass: run hourly between windows, it revokes rotations whose soak has ended and clears or trims `dual_key` entries, so an old value is retired soon after its soak instead of at the next window. The ec2 and cron recipes schedule it at 20 past every hour.
+- `window --execute` and `window --retire --execute` hold a lock in the state directory: a pass skips while a window runs, and a window waits up to 45 minutes for a running pass. The ec2 and cron recipes raise the window's timeout to 110 minutes to cover that wait; raise yours the same way if you schedule the pass.
+- New config key `window.retirement_alert_footer`: the last line of the pass's messages (default: `window.alert_footer`).
+- Consumer plugins get `after_revoke(ctx, target, old)`: a `revoke_cleanup` kind removes the copy a revoke left at its target there, and the retirement pass retries it until it succeeds. Its journal records use the action `revoke-cleanup`.
+- The `cloud-run-revision` pickup waits up to five minutes for a new revision's Ready condition to settle instead of reading it once, and a revision that does not become ready is named with its region and Ready reason.
+
 ## 0.1.0
 
 The first public release.

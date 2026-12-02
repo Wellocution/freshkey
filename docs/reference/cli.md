@@ -11,8 +11,8 @@ usage: freshkey [-h] [--config CONFIG] [--version] [--dry-run | --execute] [--re
                 [--pickup] [--resolve-incomplete] [--old-version OLD_VERSION]
                 [--rotated-at ROTATED_AT] [--env-rotated-at ENV_ROTATED_AT]
                 [--old-authorization-id OLD_AUTHORIZATION_ID]
-                [--supersede-import SUPERSEDE_IMPORT] [--lanes] [--registry REGISTRY] [--json]
-                [--approve STEP]
+                [--supersede-import SUPERSEDE_IMPORT] [--lanes] [--retire] [--registry REGISTRY]
+                [--json] [--approve STEP]
                 target [credential]
 
 Rotate credentials with overlap: mint a new value beside the old one, verify it, write it to the secret store, help
@@ -29,6 +29,7 @@ freshkey import <credential-id> --old-version <n> --rotated-at <iso> [--execute]
 freshkey due                                         offline reminders for credentials a person rotates
 freshkey window [--execute]                          the scheduled run over every enrolled credential
 freshkey window --lanes                              read-only: which units run side by side, which take turns and why
+freshkey window --retire --execute                   the hourly retirement pass: revokes, clears and trims due between windows
 freshkey check [--strict] [--json]                   the config and registry, offline
 freshkey doctor [--json]                             what each configured plugin can reach and is allowed; read-only
 freshkey selftest --store <name> [--yes]             the store contract, live, on a throwaway secret it deletes after
@@ -71,6 +72,8 @@ options:
                         import: replace only the pending completed import with this journal id
   --lanes               window: read-only report of which units run side by side, which take
                         turns, why, and what to change
+  --retire              window: the retirement pass between windows (needs --execute; skips when a
+                        window or pass holds the lock)
   --registry REGISTRY   default: the installation's paths.registry
   --json                print the report as one JSON document on stdout (schema_version 1)
   --approve STEP        a person's yes to the exact step a needs_approval record named

@@ -629,7 +629,7 @@ Check these before you propose it. [in-production.md](in-production.md#schedule-
 
 | Check | Rule |
 | --- | --- |
-| Timeout | `window.budget_minutes` (default 60) is how long a window may start new work. The scheduler's hard timeout is a few minutes more. The recipes ship a 65 minute timeout, which assumes the default budget of 60: set `budget_minutes` in `freshkey.yaml` and the recipe's timeout as a pair. On GitHub-hosted runners keep the budget under about 240. |
+| Timeout | `window.budget_minutes` (default 60) is how long a window may start new work. The scheduler's hard timeout is a few minutes more. The ec2 and cron recipes ship a 110 minute timeout: the default budget of 60, plus up to 45 minutes waiting for a running retirement pass, plus a margin. Set `budget_minutes` in `freshkey.yaml` and the recipe's timeout as a pair. On GitHub-hosted runners keep the budget under about 240. |
 | No overlap | Never two windows of one installation at once. Each recipe has its own guard (`flock`, `concurrency`, `concurrencyPolicy: Forbid`, a oneshot unit); keep it. |
 | Times | Two runs a day is what the recipes ship. A revoke lands in the first window after its soak ends, so a `7d` entry with a `1d` soak rotates in one window and is revoked in a window a day later. Avoid deploy freezes and hours nobody is reachable. The cron line and `timezone` should agree on the day. |
 | State | The state directory survives between runs (a volume, a host directory); on GitHub Actions it lives for one run only, never in a cache. The journal, not the state, is what another machine recovers from. |

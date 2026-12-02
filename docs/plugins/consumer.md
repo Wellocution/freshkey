@@ -71,6 +71,7 @@ acme-reload = "acme_freshkey.reload:ACME_RELOAD"
 | `verify(target, since, receipt, store, signals, drain)` | Look at the live deployment and return `Observed()`. Set `Observed(pending="why")` while it does not yet run the values written at `since`, and `Observed(draining="why")` while old instances still serve. |
 | `receipt_holds(ctx, target, receipt, since)` | Whether a journaled receipt still stands, so a later run does not deploy again. Default `True`. It runs with `memory_mb - deliver_memory_mb` admitted, when that is above 0. |
 | `before_revoke(ctx, target, old)` | Raise while the target still uses a credential a `revoke_cleanup` provider is retiring. |
+| `after_revoke(ctx, target, old)` | Remove the copy of `old` a `revoke_cleanup` provider's revoke left at the target. The retirement pass calls it once per revoke and target, and again the next hour while it raises. |
 | `duration_class(target)` | The name of the pickup's duration: a row of `freshkey.step_time.PICKUP_MINUTES` or of the installation's `window.pickup_minutes`, or None. |
 | `expected_minutes(target)` | The pickup's typical (p90) minutes, which decide whether a write fits before the window stops. Default: the row `duration_class` names (an unknown name raises `RotationError`), or 10 minutes when it is None. A pickup that is an API call of seconds overrides it to return 0. |
 
