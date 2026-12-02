@@ -1,6 +1,6 @@
 # Provider settings: generic vendors, Cloudflare, Postgres role pairs and dual keys
 
-Most providers serve one vendor, and their settings are in that vendor's research record under [connectors/](connectors/README.md). The first two here serve any vendor; `cloudflare_api_token` has no research record yet; `postgres_ab` and `dual_key` rotate credentials you own (a Postgres role pair, a secret your own code generates), so their settings live here too. Try them in this order: `http_token` when the vendor has a key API, `generic_manual` when a person has to use the vendor's dashboard, and a [plugin](plugins/provider.md) when neither fits.
+freshkey ships a provider for each credential type in the [README table](../README.md#what-it-rotates). This page holds the settings for five of them. The first two serve any vendor; `cloudflare_api_token` rotates account-owned Cloudflare tokens; `postgres_ab` and `dual_key` rotate credentials you own (a Postgres role pair, a secret your own code generates). The cloud key providers are set up in the [AWS](quickstart/aws-secrets-manager.md) and [GCP](quickstart/gcp-secret-manager.md) quickstarts, and each vendor provider's settings are the keys its module under `src/freshkey/contrib/providers/` reads. Try them in this order: `http_token` when the vendor has a key API, `generic_manual` when a person has to use the vendor's dashboard, and a [plugin](plugins/provider.md) when neither fits.
 
 ## `http_token`
 

@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Question
+    url: https://github.com/Wellocution/freshkey/discussions
+    about: Ask how to set freshkey up or fit it to your stack in GitHub Discussions.
   - name: Report a vulnerability
     url: https://github.com/Wellocution/freshkey/security/advisories/new
     about: Private vulnerability reporting, as SECURITY.md describes.

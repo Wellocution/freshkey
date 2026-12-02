@@ -1,51 +1,143 @@
 # freshkey
 
-freshkey rotates credentials with overlap. It mints a new value while the old one stays valid, verifies the new one the way a consumer would use it, writes it to your secret store, and helps each consumer pick it up. It revokes the old value only once every listed consumer shows it runs the new one (or, for a reader that picks it up at restart or next run, the soak has passed) and the evidence says the old one is no longer used.
+freshkey is credential rotation that waits for the readers. It rotates with overlap: it mints a new value while the old one still works, verifies it the way a reader would use it, writes it to your secret store, shows that every reader you list has moved to it, and only then revokes the old value, on evidence.
 
-It works with Vault, AWS Secrets Manager, GCP Secret Manager, Kubernetes Secrets, Infisical and plain `.env` files. Stores, credential types, deployment targets, journals, kill switches and alerting are plugins, so your own package can add any of them.
+- **Why it is different.** Most rotation changes a value on a timer and leaves the readers to catch up. freshkey holds the revoke until each listed reader has cut over (a deploy, a sync, a redeploy it triggers itself, a drain probe, or a soak for readers that fetch the value on every run) and the usage evidence clears its gate, with the same rules in whichever store you run.
+- **What it rotates.** AWS IAM access keys, GCP service account keys, Postgres roles, Heroku Postgres credentials, SSH keys on EC2 hosts, keys for OpenAI, Twilio, Cloudflare, Mailgun and other vendors, any vendor with a key API, and the signing secrets your own code checks: [the full table](#what-it-rotates).
+- **Where the values live.** Infisical, HashiCorp Vault KV v2, AWS Secrets Manager, GCP Secret Manager, Kubernetes Secrets or plain `.env` files. Stores, credential types and deployment targets are plugins.
+- **It runs in production.** The maintainers have run it unattended since 2026-10-25: 89 credentials, about 1,700 vendor key rotations, 910 dual-key app-secret swaps and 1,644 old keys revoked as of December 2026 ([how we run it](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/in-production.md)).
+- **A coding agent can set it up and operate it.** [AGENTS.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/AGENTS.md) routes an agent to the setup guide ([docs/agent-setup.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/agent-setup.md)) or to the loop for an installation that already exists, and a person keeps every approval.
 
-**Infisical has the deepest support so far.** It is the store freshkey was first built against, so its connector does the most: it reads Infisical's Secret Syncs, references and imports, so it finds folders that receive a value without being listed, judges a sync to Render or Heroku by the deploys it causes, and blocks a revoke that could strand a reader. Start with the [Infisical quickstart](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/infisical.md). Other stores have less behind them today ([Support tiers](#support-tiers)), and issues about them are welcome.
+**Start here:** the [local quickstart](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/local-files.md) runs a whole rotation, from mint to revoke, on your own machine in about fifteen minutes, with no account and no real vendor. Then take the quickstart for your store: [Infisical](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/infisical.md), [Vault KV v2](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/vault.md), [AWS Secrets Manager](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/aws-secrets-manager.md), [GCP Secret Manager](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/gcp-secret-manager.md) or [Kubernetes Secrets](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/kubernetes.md).
 
-Coding agents start from [AGENTS.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/AGENTS.md): it routes to the setup guide ([docs/agent-setup.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/agent-setup.md)) or to the loop for an installation that already exists.
+## How a rotation runs
 
-## Safety model
+1. **Mint.** freshkey creates a new credential at the vendor or system that issued the old one, which stays valid.
+2. **Verify.** It uses the new credential the way a reader would, before anything depends on it.
+3. **Propagate.** It writes the new value to every location of the credential in your secret store.
+4. **Cut over.** It delivers the value where a reader needs a push (a redeploy, a rollout restart, a CI secret, a reload webhook) and collects proof per listed reader: a pickup's receipt, a deploy newer than the write, a sync and the deploy it causes, a drain probe. A reader that fetches the value on every run or restart is covered by the soak you set.
+5. **Revoke on evidence.** It retires the old credential only when the soak has passed, every listed reader has cut over, and a usage reading that covers the whole soak clears the gate ([the revoke gates](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/concepts.md#soak-usage-and-the-revoke-gates)). No flag overrides them.
 
-1. The old value stays valid until revoke, and revoke runs only after a soak, with every listed consumer cut over and usage evidence that clears the gates.
-2. freshkey never prints or logs a value, never puts one in a process's arguments, and writes values only to your store and the consumers you list; reports carry 8-character SHA-256 fingerprints.
-3. Every step is recorded in an append-only journal (conditional writes on S3, plain appends to a file), so a later run can finish what an earlier one started and a revoke knows what to retire. freshkey takes no lock across processes; the deployment recipes run one window at a time.
-4. A failed read stops the run: an unreadable kill switch, store or usage source never counts as "safe to proceed".
-5. `--execute` and `--approve` keep an honest agent or person on the safe loop; they are not an authorization boundary. The gate is who can run freshkey with which credentials and, for an agent, its harness's permission prompts.
-6. freshkey only knows the readers you list (and, in Infisical, the syncs and references it can see); a reader you did not list can break at revoke, and so can a listed `restart` reader that did not restart within the soak. See [docs/threat-model.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/threat-model.md).
+Every step goes to an append-only journal, so a later run finishes or rolls back what an earlier one started. `freshkey window` runs the same loop on a schedule for every enrolled credential, behind a kill switch.
+
+## What it rotates
+
+Every row is a provider that ships in the package. Unattended providers run in the scheduled window; person-assisted ones keep a person at the vendor's dashboard for the mint while freshkey verifies the new value, writes the store, checks the readers and gates the revoke.
+
+| Credential | Provider | Runs |
+| --- | --- | --- |
+| AWS IAM user access keys | `aws_iam_access_key` | unattended |
+| GCP service account keys | `gcp_sa_key` | unattended |
+| Postgres login roles (an A/B pair acting as one owner role) | `postgres_ab` | unattended |
+| Heroku Postgres credentials | `heroku_pg_credential` | unattended |
+| Heroku API tokens (OAuth authorizations) | `heroku_authorization` | unattended |
+| SSH authorized keys on EC2 hosts, through a Systems Manager document | `ssh_authorized_key` | unattended |
+| OpenAI project keys | `openai_project_key` | unattended |
+| Twilio auth tokens | `twilio_auth_token` | unattended |
+| Cloudflare account API tokens, with their R2 keys | `cloudflare_api_token` | unattended |
+| Cloudflare Turnstile widget secrets | `turnstile_widget_secret` | unattended |
+| Mailgun API keys | `mailgun_key` | unattended |
+| Mailgun webhook signing keys | `mailgun_signing_key` | unattended |
+| Modal service user tokens | `modal_service_user` | unattended |
+| Better Stack connections | `betterstack_connection` | unattended |
+| Any vendor with a key API (create, list, delete by id), described in YAML with no code | `http_token` | unattended |
+| Secrets your own code signs and verifies (signing keys, internal tokens), with no vendor | `dual_key` | unattended |
+| GitHub App private keys | `github_app_key` | person-assisted |
+| Hugging Face tokens | `huggingface` | person-assisted |
+| Any credential that only a dashboard can create | `generic_manual` | person-assisted |
+
+`aws_iam_access_key`, `gcp_sa_key` and `postgres_ab` read real usage of the old credential (the vendor's last-use data, or your database's audit lines) before it is retired, and AWS and GCP keys retire in two steps: disabled when the gates pass, deleted once the vendor's usage data has caught up. A vendor that is not in the table is a [provider plugin](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/plugins/provider.md) in your own package. Settings: [docs/providers.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/providers.md).
+
+Where the values live:
+
+| Store | `secret_store.type` | What freshkey does there |
+| --- | --- | --- |
+| Infisical | `infisical` | The deepest integration: versions, `${...}` references, and topology. freshkey follows Secret Syncs, references and imports to folders and platforms that receive a value without being listed, and blocks a revoke that would strand one. |
+| HashiCorp Vault KV v2 | `vault-kv2` | Versioned writes with a pinned old version and rollback. |
+| AWS Secrets Manager | `aws-secrets-manager` | Versioned writes with a pinned old version and rollback. |
+| GCP Secret Manager | `gcp-secret-manager` | Versioned writes with a pinned old version and rollback. |
+| Kubernetes Secrets | `kubernetes` | Fingerprint-pinned writes, with providers that revoke by id. |
+| Local `.env` files | `env-files` | Fingerprint-pinned writes, with providers that revoke by id. No account needed. |
+
+The providers that revoke by id, and so run on every store, are `http_token`, `aws_iam_access_key`, `postgres_ab` and `heroku_authorization` ([concepts](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/concepts.md#capability-degradation)).
+
+How readers get the new value, and how freshkey knows they did:
+
+| freshkey | Targets |
+| --- | --- |
+| Delivers the value itself (pickups) | A Kubernetes Deployment or StatefulSet rollout (`kubernetes-rollout`), a new Cloud Run revision (`cloud-run-revision`), a Modal app redeploy or a Modal secret (`modal-redeploy`, `modal-secret`), a GitHub Actions secret (`github-actions-secret`), a Cloudflare Hyperdrive origin (`hyperdrive-origin`), any service of yours with a reload webhook (`webhook`) |
+| Watches for a deploy newer than the write (deploy signals) | Render services, Heroku apps, Modal apps, Cloud Run services, a GitHub Actions workflow run, a Kubernetes rollout, a drain probe on an AWS host |
+| Judges an Infisical Secret Sync by the deploy it causes | Render and Heroku, where it can also trigger the deploy or the sync it is owed |
+| Counts as moved when the soak ends | Readers that fetch the value on every run or at restart |
+
+Journals (a local file, S3, Cloud Storage, Postgres), kill switches (a file, an environment variable, an SSM parameter, an S3 or Cloud Storage object, a GitHub variable), alert sinks (Slack, a webhook, OpenTelemetry, JSON on stdout) and usage sources (Better Stack, CloudWatch Logs, Loki) are plugins too. Every plugin by entry point: [docs/reference/plugins.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/reference/plugins.md).
 
 ## Why freshkey
 
 Most rotation tools change the value in a store on a timer and leave the readers to catch up. That is where rotation breaks things, so freshkey is built around the readers:
 
 - **It rotates at the issuer.** freshkey mints the new credential at the vendor or system that issued it, verifies it the way a reader would use it, and only then writes it to your store.
-- **The old value stays valid until the listed readers have moved.** Revoke waits for each listed consumer's cutover signal (a deploy, a sync, a redeploy it triggered, a drain probe); a reader with no signal is covered by the soak. Usage evidence is checked too: where the vendor reports use, the old value must be idle; where it cannot, revoke needs a complete consumer list and the full soak. A reader still on the old value after every listed consumer has cut over is broken on purpose and named in the report ([threat model](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/threat-model.md#readers-you-did-not-list)).
-- **It finds readers you would miss.** On Infisical it follows Secret Syncs, references and imports, and judges a sync to a platform by the deploy it causes. It can trigger the redeploys a reader needs (Modal, Cloud Run, GitHub Actions secrets and more) instead of waiting for one.
+- **The old value stays valid until the listed readers have moved.** Revoke waits for each listed consumer's cutover signal (a deploy, a sync, a redeploy it triggered, a drain probe); a reader with no signal is covered by the soak. Usage is read too: an old value the vendor shows in use holds the revoke while any listed consumer has not cut over, and where a vendor reports no usage, revoke needs a complete consumer list and the full soak. An old value still in use after every listed consumer has cut over is revoked on purpose: the reader left on it is outside the registry, or a listed `restart` reader that never restarted, and the report says which it can see ([threat model](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/threat-model.md#readers-you-did-not-list)).
+- **It finds readers you would miss.** On Infisical it follows Secret Syncs, references and imports, and judges a sync to a platform by the deploy it causes. It triggers the redeploys a reader needs (Modal, Cloud Run, Kubernetes, GitHub Actions secrets and more) instead of waiting for one.
 - **A half-finished run is recoverable.** Every step goes to an append-only journal, so a later run finishes or rolls back what an earlier one started. A failed read stops the run, and a kill switch pauses everything.
 - **One loop for the long tail.** The same overlap, verification and evidence rules apply to every vendor, database role, cloud key and signing secret, in the store you already use. Stores, providers and consumers are plugins.
+- **App secrets rotate too.** A signing key or internal token that your own code checks has no vendor to mint it. Once that code accepts both `<KEY>` and `<KEY>_PREVIOUS`, `dual_key` stages the new value, waits until every reader has picked it up, swaps, and clears the old one, with every reader working throughout.
 - **It is built to be run by agents.** [AGENTS.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/AGENTS.md) and the [setup guide](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/agent-setup.md) let a coding agent inventory your readers and set up an installation, and freshkey reports in JSON and writes only on an explicit flag: `--execute` for rotations, `--yes` for `selftest`'s throwaway secret.
-- **It runs in production.** The maintainers rotate about 85 credentials with it, almost all daily, unattended: [how we run it](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/in-production.md).
 
-How it compares with other approaches:
+## It runs in production
 
-| You may already have | What it does well | What freshkey adds |
-| --- | --- | --- |
-| Dynamic or short-lived secrets issued on demand | Nothing long-lived to rotate, for the systems they support. | Where they fit, use them instead. freshkey is for the static keys nothing issues dynamically: vendor API tokens, signing secrets, cloud keys that cannot be federated. |
-| Rotation built into a secret store or cloud provider | Scheduled rotation for the databases and vendors on its list, with no extra tool. | Per-reader cutover checks and, where the vendor reports it, usage evidence before the old value stops working; vendors outside that list; the same rules across stores. |
-| A cron script per vendor | Whatever you write. | Overlap checks, verification as a reader would use the key, a journal to recover a half-finished write, a kill switch, and revoke gated on cutover and usage evidence as well as the soak, the same way for every vendor. |
+The maintainers have run freshkey unattended since 2026-10-25. As of December 2026, from the production journal:
 
-It is for teams with a long tail of static credentials (vendor API keys, cloud keys that cannot be federated, database passwords) who want them rotated regularly without breaking a reader, with a record of every step, using the secret store they already have.
+| What | Count |
+| --- | --- |
+| Credentials rotated by the scheduled window | 89, almost all daily |
+| Vendor key rotations | about 1,700 |
+| Dual-key app-secret swaps | 910 |
+| Old keys revoked | 1,644 |
+| Schedule | two windows a day, plus an hourly retirement pass |
 
-### When not to use it
+The installation's scale, schedule, soaks, rollout steps and alerting, each with the reason behind it: [docs/in-production.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/in-production.md).
 
-- Every credential you hold can be short-lived or federated (OIDC, workload identity, IAM roles, Vault dynamic secrets). Do that; there is nothing left to rotate.
-- Your store's own rotation covers every credential you have, and retiring the old value on a schedule is acceptable to you.
-- You want a hosted service with a web interface. freshkey is a command-line tool and a few config files in your repository, run by you.
-- Your secrets live in a store freshkey has no plugin for (1Password, Doppler, AWS Systems Manager Parameter Store, Vault KV version 1), and writing a [store plugin](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/plugins/store.md) is not worth it to you.
-- You need a mature tool. freshkey is at 0.3.1, and its only production installation so far runs on Infisical; see [Support tiers](#support-tiers).
+## How it compares
+
+freshkey works with the secret store you already have. Each tool below is good at what it was built for; this is what freshkey adds next to it.
+
+**AWS Secrets Manager rotation.** Secrets Manager rotates on a schedule: managed rotation for secrets that AWS services and partners hold, and a Lambda function for everything else, with ready-made function templates for databases and a few AWS services (the alternating-users strategy keeps two database users valid) and a generic template as the starting point for any other secret. freshkey uses Secrets Manager as its store and adds what happens after the value changes: proof per listed reader that it runs the new value before the old one is retired, usage evidence where the issuer reports it, vendor rotations described in YAML in place of a Lambda per vendor, and one loop that also covers the secrets you keep outside AWS. A secret AWS already rotates stays with AWS: register it as `store-native` and the inventory stays complete.
+
+**HashiCorp Vault dynamic secrets.** Vault issues short-lived credentials on demand, each with a lease, and revokes them when the lease ends, for every system that has a secrets engine. Where an engine exists and the reader can fetch from Vault at run time, use it: freshkey's registry records such a credential as `eliminate`. freshkey rotates the static secrets that stay in KV v2 (vendor API tokens with no engine, signing keys your own code checks) and gates each revoke on reader cutover.
+
+**Infisical Secret Rotation.** Infisical rotates the credentials on its provider list on an interval you set, most of them in two phases, so the previous credential stays valid for one more interval before it is revoked. freshkey runs on Infisical as its deepest integration and decides by evidence where Infisical decides by interval: it follows Secret Syncs, references and imports to the readers, judges a sync to Render or Heroku by the deploy it causes, retires the old value once the soak has passed and every listed reader is shown moved (a ten-minute soak for most of the maintainers' credentials), and holds it while one is not. Credentials outside Infisical's list rotate through `http_token`, `dual_key` or a provider plugin.
+
+**Doppler.** Doppler's rotated secrets keep two instances of a credential and swap the active one on an interval you size to your slowest reader's restart cycle, and its integrations, Kubernetes operator and webhooks carry the new value to platforms. freshkey measures cutover per reader where Doppler has you size an interval for it, and reads usage at the issuer where the vendor reports it. freshkey has no Doppler store plugin today: a store is one protocol with a contract kit ([store plugin guide](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/plugins/store.md)), and a suggestion for one is welcome.
+
+**A cron script per vendor.** It does whatever you write. freshkey gives every vendor the same overlap checks, verification as a reader would use the key, a journal that recovers a half-finished write, a kill switch, and a revoke gated on cutover and usage evidence as well as the soak.
+
+What freshkey adds next to any of them:
+
+| freshkey adds | How |
+| --- | --- |
+| One loop across stores | The same registry, gates and journal on Infisical, Vault KV v2, AWS Secrets Manager, GCP Secret Manager, Kubernetes Secrets and `.env` files, several of them in one installation if you need it. |
+| Readers shown cut over before revoke | Per listed reader: a pickup's receipt, a deploy signal, a sync and its deploy, a drain probe, or the soak. |
+| Usage evidence | The issuer's own last-use data or your database's audit lines where they exist; a complete reader list where they do not. |
+| Dual-key app secrets | Signing keys and internal tokens rotate with no vendor: your code accepts the current and the previous value, so no reader ever holds a dead one. |
+| Agents can set it up | A setup guide and skills written for a coding agent, JSON reports, stable exit codes, and a person's approval at every step that matters. |
+
+## Where it fits
+
+freshkey is for teams with a long tail of static credentials (vendor API keys, cloud keys that cannot be federated, database passwords, signing secrets) who want them rotated regularly without breaking a reader, with a record of every step, using the secret store they already have. It is a command-line tool and a few config files in your repository, run on your own machine and your own scheduler. Nothing is hosted for you and nothing connects in.
+
+- **Credentials that can be short-lived or federated** (OIDC, workload identity, IAM roles, Vault dynamic secrets): federate them. The registry records each as `eliminate`, and freshkey rotates the static ones that remain.
+- **Credentials your store already rotates itself** (an AWS rotation Lambda, a managed database password): leave them there and register them as `store-native`, so one inventory covers everything.
+- **A store with no plugin yet** (1Password, Doppler, AWS Systems Manager Parameter Store, Vault KV version 1): a store is one protocol with a contract kit. The [store plugin guide](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/plugins/store.md) walks through it, and a suggestion issue for a built-in one is welcome.
+
+## Safety model
+
+1. The old value stays valid until revoke, and revoke runs only after a soak, with every listed consumer cut over and usage evidence that clears the gates.
+2. freshkey never prints or logs a value, never puts one in a process's arguments, and writes values only to your store and the consumers you list; reports carry 8-character SHA-256 fingerprints.
+3. Every step is recorded in an append-only journal (conditional writes on S3, plain appends to a file), so a later run can finish what an earlier one started and a revoke knows what to retire. `freshkey window --execute` and the retirement pass hold a lock in the state directory, so one runs at a time on a runner.
+4. A failed read stops the run: an unreadable kill switch, store or usage source never counts as "safe to proceed".
+5. `--execute` and `--approve` keep an honest agent or person on the safe loop; they are not an authorization boundary. The gate is who can run freshkey with which credentials and, for an agent, its harness's permission prompts.
+6. freshkey only knows the readers you list (and, in Infisical, the syncs and references it can see); a reader you did not list can break at revoke, and so can a listed `restart` reader that did not restart within the soak. See [docs/threat-model.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/threat-model.md).
 
 ## Install
 
@@ -96,7 +188,7 @@ Everything else, including the `vault-kv2`, `aws-secrets-manager`, `gcp-secret-m
 
 ## Quickstart
 
-Start with the local page: it needs no account and runs a whole rotation, from mint to revoke, against a stand-in vendor (`freshkey demo-vendor`) in about fifteen minutes, ten of them the soak. The other pages use your own store and a real vendor; each takes about ten minutes to a first rotation, then the soak you choose before the revoke.
+Start with the local page: it needs no account and runs a whole rotation, from mint to revoke, against a stand-in vendor (`freshkey demo-vendor`) in about fifteen minutes, ten of them the soak. Then take the page for your store: each uses your own store and a real vendor, and takes about ten minutes to a first rotation, then the soak you choose before the revoke.
 
 - [Local `.env` files](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/local-files.md)
 - [HashiCorp Vault KV v2](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/vault.md)
@@ -150,13 +242,15 @@ Every flag is in [docs/reference/cli.md](https://github.com/Wellocution/freshkey
 
 ## Support tiers
 
-Every connector to an outside system has a research record that cites the vendor's documentation for each call it makes. Its tier says how far it has been tested.
+Every built-in store, journal, kill switch, event sink, usage source, consumer and deploy signal that talks to an outside system has a research record: each API call it makes, the least permissions it needs, and the vendor documentation behind every claim. Its tier says how deep its testing goes.
 
 | Tier | Meaning | Connectors today |
 | --- | --- | --- |
-| verified | Has run its full lifecycle against the real service. | the `infisical` store |
-| emulated | Its contract kit runs against an official local server or emulator in library CI. | the `vault-kv2`, `aws-secrets-manager` and `kubernetes` stores; the `postgres` and `s3` journals; the `aws-ssm-parameter` and `s3-object` kill switches; the `loki` usage source; the `kubernetes-rollout` consumer |
-| documented | Has a research record; its requests are checked by unit tests against the vendor's API description. | every other connector, including the GCP Secret Manager store, GCS and GitHub |
+| verified | Ran its full lifecycle against the real service within the last seven days. | the `infisical` store, which the maintainers' production installation exercises every day |
+| emulated | Its contract kit runs in library CI against a local server: the vendor's own where one exists (a Vault dev server, PostgreSQL, Loki, a kind cluster), and moto for the AWS APIs. | the `vault-kv2`, `aws-secrets-manager` and `kubernetes` stores; the `postgres` and `s3` journals; the `aws-ssm-parameter` and `s3-object` kill switches; the `loki` usage source; the `kubernetes-rollout` consumer |
+| documented | Its requests are checked by unit tests against fakes, and against the vendor's own API description where `specs/` holds one. | every other connector, including the GCP Secret Manager store, GCS and GitHub |
+
+Infisical is the deepest integration: it is the one store with topology, and the one the maintainers run in production. `freshkey selftest --store <name>` runs the store contract live in your own account, so any store can be proven on your own setup before the first rotation.
 
 The full list, with the record for each: [docs/connectors/README.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/connectors/README.md).
 
@@ -188,7 +282,7 @@ Daily and weekly cadences rotate in `freshkey window --execute`, run headless on
 
 Whichever recipe, the runner:
 
-- signs in with its own workload identity (an instance profile, an OIDC-assumed role, a pod's workload identity), and with one in each cloud it acts in: Cloud Run pickups run `gcloud`, so a runner on AWS also needs a GCP identity. On Vault the runner holds a token or AppRole secret that nothing rotates. On Infisical the runner signs in with its AWS role or its GCP service account (`INFISICAL_ROTATOR_LOGIN_METHOD`), the two methods supported so far; others, such as Kubernetes service account tokens, are a small addition ([connectors/infisical.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/connectors/infisical.md)). It can mint every credential it rotates, so give it its own account or project where you can.
+- signs in with its own workload identity (an instance profile, an OIDC-assumed role, a pod's workload identity), and with one in each cloud it acts in: Cloud Run pickups run `gcloud`, so a runner on AWS also needs a GCP identity. On Vault the runner holds a token or AppRole secret that nothing rotates. On Infisical the runner signs in with its AWS role or its GCP service account (`INFISICAL_ROTATOR_LOGIN_METHOD`), the two methods built in; others, such as Kubernetes service account tokens, are a small addition ([connectors/infisical.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/connectors/infisical.md)). It can mint every credential it rotates, so give it its own account or project where you can.
 - needs outbound access only, and nothing connects in: HTTPS to the store, each vendor, the journal, the kill switch and the alert sink; the Postgres port for `postgres_ab`, `heroku_pg_credential` and a `postgres://` journal; SSH for `ssh_authorized_key`; and any private network a consumer's status endpoint lives on.
 - has the same freshkey version, extras and vendor CLIs as the setup machine. The container image carries the AWS CLI only; add `gcloud` or `infisical` when your connectors call them.
 - gets only the installation's own files (`freshkey.yaml`, the registry and the files its `paths` name, none of which holds a secret value), never a kubeconfig or other credential file from the folder, and sets the environment in [deploy/README.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/deploy/README.md#what-every-runner-sets).
@@ -205,7 +299,7 @@ The window spends most of its time waiting on vendor and platform APIs, so CPU m
 | --- | --- | --- |
 | Tens of credentials, few readers to redeploy | 1 to 2 vCPU, 2 GB | Pickups run about one at a time. Enough while a window's redeploys fit its budget one after another. |
 | Many readers redeployed each window | 2 vCPU, 4 GB | About 2 GB for pickups. Running pickups count against it twice (their estimate and their real use), so expect about three Cloud Run or five Modal redeploys at once. |
-| Our own installation, as a reference point | 2 vCPU, 8 GB | About 85 credentials, a 240 minute budget and many redeploys at once ([in-production.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/in-production.md)). |
+| Our own installation, as a reference point | 2 vCPU, 8 GB | 89 credentials, a 240 minute budget and many redeploys at once ([in-production.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/in-production.md)). |
 
 - Disk: a few GB for the virtual environment, the vendor CLIs and logs. The local state directory stays small.
 - In a container with a memory limit on a shared host (Kubernetes, ECS on EC2, Nomad), the window reads the host's free memory, not the limit, and `memory_reserve_mb` does not cap it. Set the limit above the runner plus every pickup of the largest round (`freshkey window --lanes` shows which run side by side); the Kubernetes manifest's 512Mi covers about one at a time.
@@ -217,7 +311,8 @@ How our own installation is sized and run (windows, budget, soaks, rollout, aler
 
 - License: FSL-1.1-ALv2, see [License](#license), [LICENSE](https://github.com/Wellocution/freshkey/blob/v0.3.1/LICENSE) and [NOTICE](https://github.com/Wellocution/freshkey/blob/v0.3.1/NOTICE).
 - Reporting a vulnerability: [SECURITY.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/SECURITY.md).
-- Suggestions: open an issue; freshkey does not accept pull requests right now (see [CONTRIBUTING.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/CODE_OF_CONDUCT.md)).
+- Questions: [GitHub Discussions](https://github.com/Wellocution/freshkey/discussions).
+- Bugs and suggestions: [open an issue](https://github.com/Wellocution/freshkey/issues/new/choose). The maintainers write every change themselves, so freshkey takes issues, not pull requests ([CONTRIBUTING.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/CONTRIBUTING.md), [CODE_OF_CONDUCT.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/CODE_OF_CONDUCT.md)).
 - Threat model and safety guarantees: [docs/threat-model.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/threat-model.md).
 
 ## License

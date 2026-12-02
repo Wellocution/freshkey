@@ -1,0 +1,54 @@
+name: Bug report
+description: freshkey did something other than what its docs say.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. The maintainers read every report and write the fix themselves.
+        Never paste a credential, an account id, a host name or a journal record. Fingerprints and redacted output are enough.
+        A vulnerability goes through SECURITY.md, not an issue. A question goes to GitHub Discussions.
+  - type: input
+    id: version
+    attributes:
+      label: freshkey version
+      description: The output of `freshkey --version`, and how you installed it (uv, pipx, pip, a container).
+      placeholder: "0.3.1, uv tool install 'freshkey[aws]'"
+    validations:
+      required: true
+  - type: input
+    id: plugins
+    attributes:
+      label: Store, provider and consumers
+      description: The `secret_store.type`, the entry's `provider.module`, and any pickup or signal kinds involved.
+      placeholder: "vault-kv2, http_token, kubernetes-rollout"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: What you ran
+      description: The command, with ids and locations replaced by made-up ones, and whether it ran by hand or in `freshkey window`.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The exit code and the `--json` document or error text, with values, account ids and host names removed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What the docs or the plan led you to expect, with a link to the page if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence (optional)
+      description: The output of `freshkey check --strict --json` or `freshkey doctor --json`, and the registry entry, with values and names removed.
+      render: json
