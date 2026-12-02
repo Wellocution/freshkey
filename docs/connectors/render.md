@@ -1,6 +1,6 @@
 # render (sync destination and deploy signal)
 
-Tier: documented. Entry points: `freshkey.destinations` `render`; `freshkey.signals` `render`. Extra: none. Code: `src/freshkey/consumers/render.py`, `src/freshkey/cutover.py` (`Signals._render`, `_render_post`, `render_service_name`, `render_service_id`, `render_trigger_deploy`, `render_deploy_status`, `render_latest_deploy`, `render_live_deploy`).
+Tier: documented. Entry points: `freshkey.destinations` `render`; `freshkey.signals` `render`. Extra: none. Code: `src/freshkey/consumers/render.py`, `src/freshkey/cutover.py` (`Signals._render`, `_render_post`, `render_service_name`, `render_service_id`, `render_trigger_deploy`, `render_deploy_status`, `render_pull_failed`, `render_latest_deploy`, `render_live_deploy`).
 
 A Render service that receives secrets through a store sync. When the sync redeploys on its own (`auto_redeploy`), freshkey only checks the live deploy. When it does not, freshkey owes the service a deploy and triggers one through the Render API after the sync lands, then waits for it to go live. The `render` signal says a named service is cut over once its live deploy was created after the store write. The one rule: a signal names a service by its name, and exactly one Render service may carry that name.
 
@@ -53,6 +53,7 @@ All calls go to `https://api.render.com/v1` with `Authorization: Bearer {token}`
 | `GET /services/{id}/deploys?status=live&limit=1` | `[0].deploy.status`, `createdAt`, `trigger` | Filtered to `live`, so a newer deploy still building is not returned. `api` is a documented `trigger` value; that an API-triggered deploy carries it, and newest-first order, are not documented. [Unverified] | [1] |
 | `POST /services/{id}/deploys` body `{}` | `id` | Answers 201 with the new deploy, or 202 `Queued` with no documented body; under the Wait overlapping deploy policy a deploy that overlaps a running one is queued. A 201 returns its `id`. A 202, or a transient failure (a POST whose response timed out may still have created the deploy), returns the newest deploy created no more than 5 s before the POST; a 202 with no such deploy fails. An empty body defaults to `deployMode: build_and_deploy`, and a new deploy picks up environment changes; which commit or image an empty body builds, and that a POST is not idempotent, are not documented. [Unverified] | [1], [2], [5] |
 | `GET /services/{id}/deploys/{deploy_id}` | `status` | `status` is one of `created`, `queued`, `build_in_progress`, `update_in_progress`, `pre_deploy_in_progress`, `live`, `deactivated`, `build_failed`, `update_failed`, `canceled`, `pre_deploy_failed`. The first five are treated as in progress and `live` as the only success; Render does not mark which statuses are final. [Unverified] | [1] |
+| `GET /services/{id}/events?limit=100` | `[].event.type`, `timestamp`, `details.deployId` | A list of `{event, cursor}`; `type`, `timestamp` and `details` are required. `deploy_started` and `deploy_ended` details carry `deployId`; `image_pull_failed` details carry only `message` and `imageURL`, so a pull failure is tied to the failed deploy whose start and end events enclose it, and that deploy is deployed once more. That a pull failure always falls inside its deploy's span, and newest-first order, are not documented. An unreadable page, or a span not on it, means no retry. [Unverified] | [1], [3] |
 
 The destination also reads the store's sync records (`destination`, `destination_config.serviceId`, `auto_redeploy`, `status` `succeeded`, `last_synced_at`, `name`). Those calls belong to the store's record.
 
@@ -60,8 +61,9 @@ The destination also reads the store's sync records (`destination`, `destination
 
 ```text
 Render API key for the workspace that owns the services. Scoped keys (early access)
-can be limited to one workspace with Services: Read and Deploys: Read and Run [4].
-The code lists and reads services, lists and reads deploys, and creates deploys.
+can be limited to one workspace with Services: Read and Deploys: Read and Run [4];
+which permission covers listing service events is not documented. [Unverified]
+The code lists and reads services, lists and reads deploys, lists service events, and creates deploys.
 Store identity: read on the deploy_signals.render_token location.
 ```
 
@@ -75,7 +77,7 @@ Store identity: read on the deploy_signals.render_token location.
 
 ## Sources
 
-1. Render, [Render Public API OpenAPI description](https://api-docs.render.com/openapi/render-public-api-1.json) (list and retrieve services, list, trigger and retrieve deploys; `deploy` and `deployStatus` schemas), read 2026-11-13.
+1. Render, [Render Public API OpenAPI description](https://api-docs.render.com/openapi/render-public-api-1.json) (list and retrieve services, list, trigger and retrieve deploys; `deploy` and `deployStatus` schemas), read 2026-11-13; list events and the `serviceEventWithCursor` details, read 2026-12-02.
 2. Render, [Trigger deploy](https://api-docs.render.com/reference/create-deploy) (body defaults, 201 and 202 responses), read 2026-11-13.
 3. Render, [Pagination](https://api-docs.render.com/reference/pagination) (`limit`, `cursor`, no stated order), read 2026-11-13.
 4. Render, [Scoped API keys](https://render.com/docs/scoped-api-keys) (early access, one workspace, Services and Deploys permissions), read 2026-11-13.

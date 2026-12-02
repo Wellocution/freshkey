@@ -852,6 +852,28 @@ def test_a_newer_prod_deploy_that_fails_fails_the_health_check(world):
     assert world.switch["set"] == 1
 
 
+def test_a_prod_deploy_that_could_not_pull_its_image_is_retried_once(world):
+    world.fake.sync_list = [prod_sync("/vendors/prod-r3", auto_redeploy=True)]
+    world.signals.render[SERVICE] = Deploy("update_failed", AFTER_WRITE, "new_commit", "dep-pull")
+    world.signals.render_pull_failures.add("dep-pull")
+    result = world.run()
+    assert world.signals.triggered == [SERVICE]
+    assert result["health_failures"] == [] and result["stopped"] is None
+    assert world.switch["set"] == 0
+
+
+def test_a_retry_after_an_image_pull_failure_that_also_fails_fails_the_health_check(world):
+    world.fake.sync_list = [prod_sync("/vendors/prod-r3", auto_redeploy=True)]
+    world.signals.render[SERVICE] = Deploy("update_failed", AFTER_WRITE, "new_commit", "dep-pull")
+    world.signals.render_pull_failures |= {"dep-pull", f"dep-{SERVICE}-1"}
+    world.signals.render_deploy_statuses[SERVICE] = "update_failed"
+    result = world.run()
+    assert world.signals.triggered == [SERVICE, SERVICE]
+    assert result["deploys"] == [f"redeployed Render api-server (dep-{SERVICE}-2)"]
+    assert any("ended update_failed after a retry" in line for line in result["health_failures"])
+    assert world.switch["set"] == 1
+
+
 class Monotonic:
     def __init__(self):
         self.now = 0.0

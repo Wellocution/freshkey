@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## Unreleased
+
+- A Render deploy that failed because Render could not pull its image (an `image_pull_failed` event between the deploy's start and end) is deployed once more, in the health check of a sync-redeployed service and for an API-awaited deploy; the retry going live passes. A second failure, or a failed deploy with no such event, fails as before.
+
 ## 0.3.0
 
 - `freshkey grants [--format text|json|aws|gcp|vault|kubernetes]`: what the runner identity needs for the window's entries, collected from every plugin's `permissions` (stores, providers, pickups, journal, kill switch, usage source), each grant labeled with the entries or plugins that need it. `aws` prints one IAM policy, `gcp` the permissions and role bindings, `vault` a policy and `kubernetes` a Role per namespace; `text` also names what no format renders (a store whose plugin names no grants, GitHub and Postgres grants, the CLIs the host needs) and each window-cadence entry it left out, with why. Read-only: a person applies the output. `freshkey doctor` then checks it, asking on the store for every registry entry's locations, not only the window's.
