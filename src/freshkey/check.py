@@ -113,10 +113,11 @@ def runbook_root(registry_path: Path) -> Path:
     return installation.path("runbooks") if "runbooks" in installation.settings()["paths"] else registry_path.parent
 
 
-def result(path: Path, strict: bool) -> dict:
+def result(path: Path | None, strict: bool) -> dict:
     problems = config_problems()
     if problems:
         return {"ok": False, "problems": problems}
+    path = path or registry.default_registry()
     reg, problems = registry_problems(yaml.safe_load(path.read_text()))
     if reg is not None:
         problems += registry_extra_problems(reg)
@@ -136,7 +137,7 @@ def main(argv: list[str]) -> int:
     if args.config:
         installation.use_config(args.config)
     try:
-        found = result(args.registry or registry.default_registry(), args.strict)
+        found = result(args.registry, args.strict)
     except RotationError as error:
         found = {"ok": False, "problems": [str(error)]}
     if args.json:

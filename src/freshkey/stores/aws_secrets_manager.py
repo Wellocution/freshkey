@@ -41,6 +41,35 @@ def version_number(created: datetime) -> int:
     return (created - EPOCH) // timedelta(milliseconds=1)
 
 
+def _secret_name(prefix: str, location: Location) -> str:
+    name = prefix + "/".join(part for part in location.path.split("/") if part)
+    if not name or name.endswith("/"):
+        raise RotationError(f"{location}: names no secret")
+    return name
+
+
+def _permissions(lanes: dict[str, tuple[str, str]], locations: list[Location]) -> Permissions:
+    """The four Secrets Manager actions on each secret, from each environment's region and prefix. A customer managed
+    key's kms:Decrypt and kms:GenerateDataKey are not listed or checked: the secret's metadata alone does not name the
+    key."""
+    grants = set()
+    for location in locations:
+        lane = lanes.get(location.env)
+        if lane is None:
+            raise RotationError(f"{location}: no Secrets Manager settings for environment {location.env}")
+        region, prefix = lane
+        # An ARN ends in "-" and six random characters; this stand-in matches both `name-*` and `name-??????`.
+        arn = f"arn:aws:secretsmanager:{region}:{{account}}:secret:{_secret_name(prefix, location)}-xxxxxx"
+        grants |= {Grant("aws", action, arn) for action in ACTIONS}
+    return Permissions(grants=grants)
+
+
+def settings_permissions(config: dict, locations: list[Location]) -> Permissions:
+    return _permissions(
+        {env: (entry["region"], entry.get("prefix", "")) for env, entry in config["environments"].items()}, locations
+    )
+
+
 class AwsSecretsManagerStore(NoTopology):
     capabilities = AWS_SECRETS_MANAGER.capabilities
 
@@ -55,10 +84,7 @@ class AwsSecretsManagerStore(NoTopology):
         if lane is None:
             raise RotationError(f"{location}: no Secrets Manager settings for environment {location.env}")
         client, prefix = lane
-        name = prefix + "/".join(part for part in location.path.split("/") if part)
-        if not name or name.endswith("/"):
-            raise RotationError(f"{location}: names no secret")
-        return client, name
+        return client, _secret_name(prefix, location)
 
     @staticmethod
     def _call(client, operation: str, name: str, **arguments) -> dict:
@@ -187,15 +213,9 @@ class AwsSecretsManagerStore(NoTopology):
         return []
 
     def permissions(self, locations: list[Location]) -> Permissions:
-        """The four Secrets Manager actions on each secret. A customer managed key's kms:Decrypt and kms:GenerateDataKey
-        are not listed or checked: the secret's metadata alone does not name the key."""
-        grants = set()
-        for location in locations:
-            client, name = self._lane(location)
-            # An ARN ends in "-" and six random characters; this stand-in matches both `name-*` and `name-??????`.
-            arn = f"arn:aws:secretsmanager:{client.meta.region_name}:{{account}}:secret:{name}-xxxxxx"
-            grants |= {Grant("aws", action, arn) for action in ACTIONS}
-        return Permissions(grants=grants)
+        return _permissions(
+            {env: (client.meta.region_name, prefix) for env, (client, prefix) in self._environments.items()}, locations
+        )
 
     def doctor(self, locations: list[Location]) -> grant_checks.Checked:
         """Each environment's identity, checked with IAM's own simulation of its policies."""

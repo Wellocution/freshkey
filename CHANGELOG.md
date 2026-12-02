@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## Unreleased
+
+- `freshkey init` writes the local quickstart installation (config, registry, two `.env` files and the kill switch file) into the working directory, so `freshkey check --strict` passes at once; it refuses, writing nothing, when any of those files exists. Its config and registry move from `examples/env-files` into the package.
+- With no `freshkey.yaml`, every command's error now points at `freshkey init` and the local quickstart. `freshkey doctor` ends with a count per status (`doctor: 0 failed, 5 unchecked`, `doctor FAILED: 1 failed, ...`) instead of "checks passed" or "missing grants: none".
+- `freshkey grants` no longer builds or signs in to any store: a store gives its grants from its settings through a new optional `StoreSpec.permissions`, and a store without it (`env-files`, `infisical`) is listed with the locations to grant in its own access rules, as before. A store plugin that names grants adds the field to keep them in `freshkey grants`. The Cloud Storage journal and kill switch sign in on their first request. Every folder in `examples/` works without a token, kubeconfig or cloud login.
+- A missing optional extra is one line naming the extra to install, with no traceback; a missing kubeconfig is one line too.
+- `freshkey selftest` on a store whose plugin cannot make throwaway secrets (such as `env-files`) says it is not supported and exits 2, like an unknown store, instead of failing with exit 1.
+- `freshkey demo-vendor` on a port in use says so in one line and suggests `--port`.
+- `docs/reference/cli.md` now holds every subcommand's `--help`.
+
 ## 0.3.1
 
 - A Render deploy that failed because Render could not pull its image (an `image_pull_failed` event between the deploy's start and end) is deployed once more, in the health check of a sync-redeployed service and for an API-awaited deploy; the retry going live passes. A second failure, or a failed deploy with no such event, fails as before.

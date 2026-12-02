@@ -21,89 +21,37 @@ In a second terminal:
 freshkey demo-vendor
 ```
 
-It listens on `http://127.0.0.1:8765` until you press Ctrl-C, and keeps its keys in memory, so leave it running until step 9. It accepts the admin token `demo-admin-token` and starts with one key, id `key_seed`, whose value is `demo-key-seed`. These are fixed demo strings that grant nothing anywhere else.
+It listens on `http://127.0.0.1:8765` until you press Ctrl-C, and keeps its keys in memory, so leave it running until step 8. It accepts the admin token `demo-admin-token` and starts with one key, id `key_seed`, whose value is `demo-key-seed`. These are fixed demo strings that grant nothing anywhere else.
 
-## 3. Lay out a folder
+## 3. Write the installation
 
-Back in the first terminal:
+Back in the first terminal, in a new empty folder:
 
 ```bash
-mkdir -p acme-secrets/secrets/prod && cd acme-secrets
-printf 'ACME_API_TOKEN=demo-key-seed\n' > secrets/prod/billing.env
-printf 'ACME_ADMIN_TOKEN=demo-admin-token\n' > secrets/prod/acme-admin.env
-chmod 600 secrets/prod/*.env
+mkdir acme-secrets && cd acme-secrets
+freshkey init
 ```
 
-With a real vendor, write real tokens into these files with an editor rather than `printf`, so they stay out of your shell history.
+`freshkey init` writes five files, and refuses, writing nothing, if any of them exists:
 
 ```text
 acme-secrets/
-  freshkey.yaml          the installation config (step 4)
-  registry.yaml          the credentials (step 5)
+  freshkey.yaml          the installation config
+  registry.yaml          the credentials: one token, acme-api-token
+  paused                 the kill switch, `false`
   secrets/
     prod/
-      billing.env        ACME_API_TOKEN, the token freshkey rotates
-      acme-admin.env     ACME_ADMIN_TOKEN, a token that may create and delete keys
+      billing.env        ACME_API_TOKEN=demo-key-seed, the token freshkey rotates
+      acme-admin.env     ACME_ADMIN_TOKEN=demo-admin-token, a token that may create and delete keys
 ```
 
-The `env-files` store maps the location `prod:/billing:ACME_API_TOKEN` to the line `ACME_API_TOKEN=...` in `secrets/prod/billing.env`. A write replaces that line and never adds a key, so the line must already exist.
+The `env-files` store maps the location `prod:/billing:ACME_API_TOKEN` to the line `ACME_API_TOKEN=...` in `secrets/prod/billing.env`. A write replaces that line and never adds a key, so the line must already exist. With a real vendor, write real tokens into these files with an editor, so they stay out of your shell history.
 
-## 4. freshkey.yaml
+`paths.*` and the store's `root` are relative to `freshkey.yaml`. `journal.state_dir` and the kill switch's `path` are relative to the working directory, so run every command from this folder. Everything else has a default; [reference/config.md](../reference/config.md) lists them.
 
-```bash
-cat > freshkey.yaml <<'EOF'
-paths:
-  registry: registry.yaml
-  journal: journal.jsonl
-secret_store:
-  type: env-files
-  root: secrets
-  environments:
-    prod: {dir: prod}
-journal:
-  state_dir: .freshkey-state
-timezone: UTC
-environments: [prod]
-EOF
-```
+## 4. The registry entry
 
-`paths.*` and the store's `root` are relative to this file. `journal.state_dir` is relative to the working directory, so run every command from this folder. Everything else has a default; [reference/config.md](../reference/config.md) lists them.
-
-## 5. registry.yaml
-
-```bash
-cat > registry.yaml <<'EOF'
-version: 2
-credentials:
-  - id: acme-api-token
-    locations: ["prod:/billing:ACME_API_TOKEN"]
-    vendor: acme
-    provider:
-      module: http_token
-      base_url: http://127.0.0.1:8765
-      management_token: prod:/acme-admin:ACME_ADMIN_TOKEN
-      mint: {path: /v1/keys, body: {name: freshkey, scopes: [billing:write]}, value: data.secret, id: data.id}
-      verify: {path: /v1/me}
-      list: {path: /v1/keys, items: data, id: id}
-      revoke: {path: "/v1/keys/{id}"}
-      legacy_id: key_seed
-      legacy_fp: 1de73461
-    risk: R2
-    mechanism: custom
-    cadence: 7d
-    last_rotated: null
-    soak: 10m
-    copies_outside_store: []
-    consumers:
-      - {kind: plain, name: billing worker, pickup: restart}
-    usage_signal: none; the key API reports no per-key use
-    verify: GET /v1/me with the new key
-    runbook: null
-    notes: ""
-EOF
-```
-
-What the entry says:
+`registry.yaml` holds one entry, `acme-api-token`:
 
 - The `provider` block tells `http_token` how to call the vendor: `mint` POSTs and reads the new value and id from the JSON at `value` and `id`; `verify` GETs with the new key; `list` GETs every key; `revoke` DELETEs by id. Every setting is in [../providers.md](../providers.md#http_token). Plain `http` is accepted only for 127.0.0.1, `::1` and localhost; any other vendor needs `https`.
 - `legacy_id` and `legacy_fp` name the key freshkey starts from: the vendor's id for the current token, and that token's fingerprint (the first 8 hex characters of its SHA-256). Without them the rotation still runs, but the revoke refuses, since freshkey never deletes a key it cannot name. After the first rotation freshkey records the id itself.
@@ -121,7 +69,7 @@ freshkey check --json
 {"schema_version": 1, "ok": true, "warnings": ["store env-files has no topology: readers not listed as consumers cannot be detected"], "credentials": 1}
 ```
 
-## 6. Plan
+## 5. Plan
 
 ```bash
 freshkey acme-api-token --json
@@ -145,7 +93,7 @@ The plan is read-only. It shows the current token's fingerprint and vendor id, t
 
 Exit 0 means the plan can run. A `BLOCKED` preflight exits 1.
 
-## 7. Rotate
+## 6. Rotate
 
 ```bash
 freshkey acme-api-token --execute --json
@@ -153,15 +101,15 @@ freshkey acme-api-token --execute --json
 
 freshkey mints a new key, verifies it with `GET /v1/me`, and writes it to `billing.env` (a 0600 temporary file, renamed into place). The old key stays valid: the demo vendor now lists two keys. With a real reader, restart it when convenient.
 
-## 8. Status
+## 7. Status
 
 ```bash
 freshkey acme-api-token --status --json
 ```
 
-Until the soak ends this exits 75 with `{"waiting": {"condition": "soak", "earliest": "..."}}`: nothing is wrong, rerun at `earliest`. Ten minutes after step 7 it exits 0 with `"revoke_allowed": true`.
+Until the soak ends this exits 75 with `{"waiting": {"condition": "soak", "earliest": "..."}}`: nothing is wrong, rerun at `earliest`. Ten minutes after step 6 it exits 0 with `"revoke_allowed": true`.
 
-## 9. Revoke
+## 8. Revoke
 
 Check the gates once more without acting, then revoke:
 
@@ -182,15 +130,15 @@ Replace the provider block with your vendor's key API: `base_url` (https), the p
 
 ## Run it on a schedule
 
-`freshkey window` rotates every enrolled entry whose cadence is in `window.cadence_days` and revokes earlier rotations whose gates pass. It needs a kill switch, which it reads before every step and sets when something goes wrong; without one it refuses to run. Add one:
+`freshkey window` rotates every enrolled entry whose cadence is in `window.cadence_days` and revokes earlier rotations whose gates pass. It reads the kill switch before every step and sets it when something goes wrong; without one it refuses to run. `init` wrote one into `freshkey.yaml`:
 
-```bash
-echo false > paused
-cat >> freshkey.yaml <<'EOF'
+```yaml
 kill_switch:
   type: file
   path: paused
-EOF
+```
+
+```bash
 freshkey window --json
 ```
 
@@ -206,7 +154,7 @@ Without `--execute` the window is a dry run, and `freshkey window --lanes` shows
 | --- | --- |
 | Journal | `journal.jsonl` (`paths.journal`) |
 | Local state | `.freshkey-state/state.jsonl` |
-| Kill switch | `paused`, once you add it. Only `freshkey window` reads it. |
+| Kill switch | `paused`. Only `freshkey window` reads it. |
 | Events | One JSON line per event on stdout (the default `stdout-json` sink), in runner mode (`FRESHKEY_HEADLESS=1`) only. |
 
 Next: [../concepts.md](../concepts.md) and [../glossary.md](../glossary.md).

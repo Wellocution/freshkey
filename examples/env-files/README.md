@@ -4,21 +4,18 @@ A complete installation that runs on one machine with no account: the store is a
 
 ## Run it
 
-Copy this folder somewhere outside the freshkey checkout, then, in a second terminal (or in the background), start the vendor and leave it running until the revoke. It keeps its keys in memory, so restarting it forgets every key it minted and brings back only the seed key. It listens on port 8765; `--port <n>` starts one elsewhere (then change `base_url` to match), which is how two trials run side by side.
+`freshkey init` writes this installation into an empty folder: `freshkey.yaml`, `registry.yaml`, the two `.env` files and the kill switch file `paused`. Its source is `src/freshkey/quickstart/`; the `.env` files are not in the repository because a repository should never hold `.env` files.
+
+```bash
+mkdir acme-secrets && cd acme-secrets
+freshkey init
+freshkey check --strict --json
+```
+
+In a second terminal (or in the background), start the vendor and leave it running until the revoke. It keeps its keys in memory, so restarting it forgets every key it minted and brings back only the seed key. It listens on port 8765; `--port <n>` starts one elsewhere (then change `base_url` to match), which is how two trials run side by side.
 
 ```bash
 freshkey demo-vendor
-```
-
-In the copied folder, create the two value files and the kill switch. They are not shipped with the example because a repository should never hold `.env` files.
-
-```bash
-mkdir -p secrets/prod
-printf 'ACME_API_TOKEN=demo-key-seed\n' > secrets/prod/billing.env
-printf 'ACME_ADMIN_TOKEN=demo-admin-token\n' > secrets/prod/acme-admin.env
-chmod 600 secrets/prod/*.env
-echo false > paused
-freshkey check --strict --json
 ```
 
 `demo-key-seed` and `demo-admin-token` are fixed demo strings the demo vendor accepts; they grant nothing anywhere else. The vendor starts with one key, id `key_seed`, whose value is `demo-key-seed`; the registry names it in `legacy_id` and `legacy_fp`.

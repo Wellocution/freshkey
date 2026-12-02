@@ -26,12 +26,13 @@ freshkey <credential-id> --resolve-incomplete [--execute]
                                                      close a write that stopped part-way, from what the store serves
 freshkey import <credential-id> --old-version <n> --rotated-at <iso> [--execute]
                                                      record a rotation done before freshkey, so --revoke can finish it
+freshkey init                                        write the local quickstart folder here (env-files and demo-vendor)
 freshkey due                                         offline reminders for credentials a person rotates
 freshkey window [--execute]                          the scheduled run over every enrolled credential
 freshkey window --lanes                              read-only: which units run side by side, which take turns and why
 freshkey window --retire --execute                   the hourly retirement pass: revokes, clears and trims due between windows
 freshkey check [--strict] [--json]                   the config and registry, offline
-freshkey grants [--format F]                         what the runner needs for the window, per platform
+freshkey grants [--format F]                         what the runner needs for the window, per platform; offline
 freshkey doctor [--json]                             what each configured plugin can reach and is allowed; read-only
 freshkey selftest --store <name> [--yes]             the store contract, live, on a throwaway secret it deletes after
 freshkey demo-vendor [--port 8765]                   a stand-in vendor key API on 127.0.0.1 for the local quickstart
@@ -45,8 +46,8 @@ nothing to do, 75 when a gate has not passed yet (`waiting`), 77 when a person m
 terminal), 1 on failure and 2 on bad arguments.
 
 positional arguments:
-  target                registry credential id, `import`, `window`, `due`, `check`, `doctor`,
-                        `selftest` or `demo-vendor`
+  target                registry credential id, `import`, `window`, `due`, `init`, `check`,
+                        `grants`, `doctor`, `selftest` or `demo-vendor`
   credential            credential id after `import`
 
 options:
@@ -81,6 +82,22 @@ options:
                         (repeatable); never an agent's own
 ```
 
+## `freshkey init --help`
+
+```text
+usage: freshkey init [-h]
+
+`freshkey init`: writes the local quickstart installation into the working directory:
+`freshkey.yaml`, `registry.yaml` with one token at `freshkey demo-vendor`, the two `.env` files
+holding the demo vendor's fixed demo strings (mode 0600) and the kill switch file `paused`.
+`freshkey check --strict` passes on it at once. It refuses, writing nothing, when any of those
+files exists. Offline: it reads no config and reaches no network. Exits 0 when written and 1 when
+refused.
+
+options:
+  -h, --help  show this help message and exit
+```
+
 ## `freshkey check --help`
 
 ```text
@@ -101,4 +118,91 @@ options:
   --registry REGISTRY  default: the installation's paths.registry
   --strict             also fail a rotating entry nothing can rotate
   --json               print one JSON document on stdout (schema_version 1)
+```
+
+## `freshkey doctor --help`
+
+```text
+usage: freshkey doctor [-h] [--config CONFIG] [--registry REGISTRY] [--json]
+
+`freshkey doctor [--config <file>] [--registry <file>] [--json]`: signs in to every configured
+plugin (each store, the journal (the shared one when configured), the kill switch, the event sink,
+the usage source and every pickup target whose kind can check) and asks the platform itself
+whether this identity holds the grants the plugin's `permissions` names. A plugin whose platform
+has no such check gets one harmless read and is reported "reachable; permissions not checkable".
+Each provider module the runner rotates with is listed as unchecked: doctor does not ask any
+vendor what a provider may mint or revoke. A pickup kind whose `resources()` cannot name what a
+pickup deploys to is a warning: its entries run alone in the window. Read-only: it never writes,
+posts or deploys. Exits 0 when every check passes and 1 when a grant is missing or a plugin cannot
+be reached; `--json` prints one document (`schema_version` 1) with `ok`, `checks` and `missing`.
+
+options:
+  -h, --help           show this help message and exit
+  --config CONFIG      the installation config (default: FRESHKEY_CONFIG, else ./freshkey.yaml)
+  --registry REGISTRY  default: the installation's paths.registry
+  --json               print one JSON document on stdout (schema_version 1)
+```
+
+## `freshkey grants --help`
+
+```text
+usage: freshkey grants [-h] [--config CONFIG] [--registry REGISTRY]
+                       [--format {text,json,aws,gcp,vault,kubernetes}]
+
+`freshkey grants [--config <file>] [--registry <file>] [--format
+text|json|aws|gcp|vault|kubernetes]`: what the runner identity needs for the window's entries,
+collected from every plugin's `permissions`: each store on the locations the entries read and
+write, each provider, each pickup target, the journal (the shared one when configured), the kill
+switch and the usage source. Each grant names the entries or plugins that need it. `aws` prints
+one IAM policy, `gcp` the permissions by resource and the role bindings, `vault` a policy,
+`kubernetes` a Role per namespace; `text` lists everything, including what no format renders (a
+store whose plugin names no grants, GitHub token permissions, Postgres privileges, the CLIs the
+host needs). It takes each store's grants from its plugin spec and its settings, so it signs in to
+no store. It reads nothing from any platform and never applies a grant: a person reviews the
+output and applies it. `freshkey doctor` then checks it, but on the store it asks for read and
+write on every registry entry's locations, so it also reports what entries outside the window
+would need.
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG       the installation config (default: FRESHKEY_CONFIG, else ./freshkey.yaml)
+  --registry REGISTRY   default: the installation's paths.registry
+  --format {text,json,aws,gcp,vault,kubernetes}
+```
+
+## `freshkey selftest --help`
+
+```text
+usage: freshkey selftest [-h] [--config CONFIG] --store STORE [--env ENV] [--yes] [--json]
+
+`freshkey selftest --store <name> [--env <env>] [--yes] [--config <file>] [--json]`: the store
+contract (`store_checks`) run live against throwaway secrets it creates under a `freshkey-
+selftest-<random>` name in one environment of the named store, deleted at the end whether the
+checks pass or fail. It touches no other secret. It writes, so it runs only on `--yes`; without it
+a terminal asks, and a run with no terminal exits 77 with the `needs_approval` record. Exits 0
+when every check passes (or does not apply), 1 when one fails or cleanup could not delete what it
+made, 2 on a usage error: an unknown store or environment, or a store whose plugin cannot make
+throwaway secrets (such as `env-files`), which selftest does not support; `--json` prints one
+document (`schema_version` 1).
+
+options:
+  -h, --help       show this help message and exit
+  --config CONFIG  the installation config (default: FRESHKEY_CONFIG, else ./freshkey.yaml)
+  --store STORE    the configured store to test (its type for a lone secret_store)
+  --env ENV        the environment to make the throwaway secrets in (default: the store's only
+                   one)
+  --yes            a person's yes to creating and deleting the throwaway secrets
+  --json           print one JSON document on stdout (schema_version 1)
+```
+
+## `freshkey demo-vendor --help`
+
+```text
+usage: freshkey demo-vendor [-h] [--port PORT]
+
+A stand-in vendor key API on 127.0.0.1 for the local quickstart. Keys live in memory only.
+
+options:
+  -h, --help   show this help message and exit
+  --port PORT  default 8765
 ```

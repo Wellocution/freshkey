@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
 """The first-party stores (`freshkey.stores` entry points). Light: the offline check reads these specs, and a store
-module is imported only when its store is built."""
+module is imported only when its store is built or `freshkey grants` asks it for its grants."""
 
 from collections.abc import Sequence
 from itertools import combinations
@@ -18,16 +18,22 @@ ENV_FILES = StoreSpec(
 AWS_SECRETS_MANAGER = StoreSpec(
     "freshkey.stores.aws_secrets_manager:from_settings",
     StoreCapabilities(versioned=True, references=False, topology=False),
+    "freshkey.stores.aws_secrets_manager:settings_permissions",
 )
 GCP_SECRET_MANAGER = StoreSpec(
     "freshkey.stores.gcp_secret_manager:from_settings",
     StoreCapabilities(versioned=True, references=False, topology=False),
+    "freshkey.stores.gcp_secret_manager:settings_permissions",
 )
 KUBERNETES = StoreSpec(
-    "freshkey.stores.kubernetes:from_settings", StoreCapabilities(versioned=False, references=False, topology=False)
+    "freshkey.stores.kubernetes:from_settings",
+    StoreCapabilities(versioned=False, references=False, topology=False),
+    "freshkey.stores.kubernetes:settings_permissions",
 )
 VAULT_KV2 = StoreSpec(
-    "freshkey.stores.vault_kv2:from_settings", StoreCapabilities(versioned=True, references=False, topology=False)
+    "freshkey.stores.vault_kv2:from_settings",
+    StoreCapabilities(versioned=True, references=False, topology=False),
+    "freshkey.stores.vault_kv2:settings_permissions",
 )
 
 

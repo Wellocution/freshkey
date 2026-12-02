@@ -55,7 +55,9 @@ A credential command (plan, execute, status, revoke, pickup, resolve-incomplete,
 
 75 is `EX_TEMPFAIL` and 77 is `EX_NOPERM` from `sysexits.h`. When both apply, waiting wins: no approval could be used before the wait clears.
 
-`freshkey window`, `due`, `check` and `doctor` use only 0 and 1. `window` exits 1 when it stopped before its deadline or a credential failed.
+`freshkey window`, `due`, `init`, `check`, `grants` and `doctor` use only 0 and 1. `window` exits 1 when it stopped before its deadline or a credential failed.
+
+`freshkey selftest` exits 0 when every check passes, 1 when one fails or cleanup failed, 77 without a yes and no terminal, and 2 on a usage error: an unknown store or environment, or a store whose plugin cannot make throwaway secrets (such as `env-files`), which selftest does not support and where it creates nothing. `freshkey doctor` checks such a store read-only.
 
 ## `waiting`
 

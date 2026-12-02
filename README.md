@@ -197,7 +197,7 @@ Start with the local page: it needs no account and runs a whole rotation, from m
 - [Kubernetes Secrets](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/kubernetes.md)
 - [Infisical](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/quickstart/infisical.md)
 
-Complete installation folders to copy, for every store but Infisical, are in [examples/](https://github.com/Wellocution/freshkey/blob/v0.3.1/examples/README.md).
+Complete installation folders to copy, for every store but Infisical, are in [examples/](https://github.com/Wellocution/freshkey/blob/v0.3.1/examples/README.md); for `.env` files, `freshkey init` writes one.
 
 To have a coding agent do the setup for you (discover your secrets and their readers, write the installation, run the first rotation and revoke, schedule the window), point it at [docs/agent-setup.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/agent-setup.md). It stops for four approvals; [docs/agents.md](https://github.com/Wellocution/freshkey/blob/v0.3.1/docs/agents.md#set-up-with-an-agent) says what it will ask and what access to give it.
 
@@ -207,6 +207,7 @@ Then read [docs/concepts.md](https://github.com/Wellocution/freshkey/blob/v0.3.1
 
 | Command | What it does |
 | --- | --- |
+| `freshkey init` | Writes the local quickstart installation into the working directory. |
 | `freshkey <id>` | Dry run: the read-only plan and preflight. |
 | `freshkey <id> --execute` | Mint, verify and write the new value. |
 | `freshkey <id> --pickup [--execute]` | Plan, or run, the deployment pickups of a completed rotation. |
@@ -228,7 +229,7 @@ Every flag is in [docs/reference/cli.md](https://github.com/Wellocution/freshkey
 
 ### JSON output and exit codes
 
-`--json` on any command but `demo-vendor` prints one JSON document on stdout; progress goes to stderr.
+`--json` on any command but `init` and `demo-vendor` prints one JSON document on stdout; progress goes to stderr.
 
 | Code | Meaning | Next step |
 | --- | --- | --- |

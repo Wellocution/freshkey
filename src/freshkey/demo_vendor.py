@@ -112,7 +112,16 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"default {DEFAULT_PORT}")
     args = parser.parse_args(argv)
-    with server(args.port) as running:
+    try:
+        running = server(args.port)
+    except OSError as error:
+        print(
+            f"freshkey demo-vendor: cannot listen on 127.0.0.1:{args.port} ({error.strerror}); stop what holds it or "
+            "pass --port <n>, and point the registry's base_url at the new port",
+            file=sys.stderr,
+        )
+        return 1
+    with running:
         print(f"demo-vendor: listening on http://127.0.0.1:{running.server_address[1]}; Ctrl-C stops it", file=sys.stderr)
         try:
             running.serve_forever()

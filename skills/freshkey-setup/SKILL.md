@@ -13,7 +13,7 @@ Take a company from "we have secrets" to a scheduled `freshkey window` that rota
 2. **Discover**, read-only: stores, credentials, each vendor's rotation ability, every reader of every secret (code, infrastructure, CI, audit logs), copies outside the store, schedulers, alert destinations. Record it in `discovery.md` in the fixed format (section 3).
 3. **Fit**: store to plugin, vendor to provider, reader to pickup, scheduler to recipe, journal and kill switch (section 4). An unsupported store (1Password, Doppler, SSM Parameter Store, Vault KV v1, SOPS) is a stop.
 4. **STOP, Ask 1: scope and choices.** One document; wait for the answer (section 5).
-5. **Write** `freshkey.yaml` and `registry.yaml` from the store's folder in `examples/`. Run `freshkey check --strict --json` after every edit (section 6). Once two entries have pickups, run `freshkey window --lanes` and fix what it lists as serializing.
+5. **Write** `freshkey.yaml` and `registry.yaml` from the store's folder in `examples/` (for `.env` files, `freshkey init` writes them). Run `freshkey check --strict --json` after every edit (section 6). Once two entries have pickups, run `freshkey window --lanes` and fix what it lists as serializing.
 6. **STOP, Ask 2: grants.** One least-privilege document for the operator and the runner, built from the connector records. A person applies it. Then `freshkey doctor --json`, and say what it could not check (section 7).
 7. **Plan** the first credential: `freshkey <id> --json`. Fix a `BLOCKED` preflight; set `legacy_id` and `legacy_fp` when `old.key_id` is null (section 8).
 8. **STOP, Ask 3, first half: the rotation.** On the yes: `freshkey <id> --execute --json`, then `--pickup --execute` if any consumer of the entry has `pickups` in the registry.

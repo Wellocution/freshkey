@@ -25,11 +25,15 @@ PERMISSIONS = ("storage.objects.get", "storage.objects.create", "storage.objects
 
 @cache
 def client() -> httpx.Client:
-    import google.auth
-
+    """Signs in on its first request, so building a journal or kill switch on it (as `freshkey grants` does) needs no
+    credentials."""
     from .stores.gcp_secret_manager import GoogleAuth
 
-    credentials, _ = google.auth.default(scopes=[SCOPE])
+    def credentials():
+        import google.auth
+
+        return google.auth.default(scopes=[SCOPE])[0]
+
     return httpx.Client(base_url=API, auth=GoogleAuth(credentials), timeout=30)
 
 

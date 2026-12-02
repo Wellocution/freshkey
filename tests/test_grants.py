@@ -2,7 +2,10 @@
 """`freshkey grants`: one rotated AWS key in Vault with a Kubernetes rollout pickup, rendered for each platform."""
 
 import json
+import shutil
+from pathlib import Path
 
+import pytest
 import yaml
 
 from freshkey import cli, grants
@@ -42,8 +45,7 @@ def run(tmp_path, capsys, fmt):
     return capsys.readouterr().out
 
 
-def test_grants_name_what_each_need_is_for_and_render_per_platform(tmp_path, chosen_config, capsys, monkeypatch):
-    monkeypatch.setenv("UNSET", "token")
+def test_grants_name_what_each_need_is_for_and_render_per_platform(tmp_path, chosen_config, capsys):
     document = json.loads(run(tmp_path, capsys, "json"))
     assert document["entries"] == ["ci/deployer"]
     needed = {(g["platform"], g["action"], g["resource"]): g["needed_by"] for g in document["grants"]}
@@ -69,3 +71,20 @@ def test_a_secrets_manager_grant_matches_the_random_suffix_of_real_arns():
     needs.add("store aws", Permissions(grants={Grant("aws", "secretsmanager:GetSecretValue", secret)}))
     [statement] = grants.aws_policy(needs)["Statement"]
     assert statement["Resource"] == "arn:aws:secretsmanager:us-east-1:*:secret:acme/prod/api-??????"
+
+
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+
+
+@pytest.mark.parametrize("example", sorted(folder.name for folder in EXAMPLES.glob("*") if (folder / "freshkey.yaml").exists()))
+def test_grants_on_each_shipped_example_signs_in_to_nothing_and_prints_no_traceback(example, tmp_path, chosen_config, monkeypatch, capsys):
+    folder = shutil.copytree(EXAMPLES / example, tmp_path / example)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.chdir(folder)
+    code = cli.main(["grants", "--config", str(folder / "freshkey.yaml")])
+    out, err = capsys.readouterr()
+    assert "Traceback" not in err
+    if code:
+        assert "install freshkey[" in err and err.count("\n") == 1
+    else:
+        assert out.startswith("window entries (1): ")

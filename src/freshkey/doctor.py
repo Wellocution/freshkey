@@ -11,6 +11,7 @@ be reached; `--json` prints one document (`schema_version` 1) with `ok`, `checks
 import argparse
 import json
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -238,6 +239,19 @@ def report(found: list[Check]) -> dict:
     }
 
 
+def summary(found: list[Check], document: dict) -> str:
+    """The last line: how many checks ended in each status, failures first, then the grants the identity lacks."""
+    counts = Counter(check.status for check in found)
+    failed = counts["missing"] + counts["error"]
+    tally = ", ".join(
+        [f"{failed} failed"] + [f"{counts[status]} {status}" for status in ("ok", "unchecked", "warning") if counts[status]]
+    )
+    if document["ok"]:
+        return f"doctor: {tally}"
+    missing = f"; missing grants: {', '.join(document['missing'])}" if document["missing"] else ""
+    return f"doctor FAILED: {tally}{missing}"
+
+
 def print_text(found: list[Check]) -> None:
     for check in found:
         detail = "; ".join(check.missing) if check.missing else check.note
@@ -260,8 +274,5 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"schema_version": SCHEMA_VERSION, **document}))
     else:
         print_text(found)
-        if document["ok"]:
-            print(f"doctor: {len(found)} checks passed")
-        else:
-            print(f"doctor FAILED; missing grants: {', '.join(document['missing']) or 'none (see errors above)'}")
+        print(summary(found, document))
     return 0 if document["ok"] else 1

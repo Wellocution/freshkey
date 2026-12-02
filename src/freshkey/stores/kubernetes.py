@@ -51,6 +51,32 @@ def _decoded(secret: dict, key: str, where: str) -> Secret:
         raise RotationError(f"{where}: {key} is not UTF-8 text") from None
 
 
+def _secret(namespaces: dict[str, str], location: Location) -> tuple[str, str]:
+    """The namespace and name of the Secret holding `location`."""
+    namespace = namespaces.get(location.env)
+    if namespace is None:
+        raise RotationError(f"{location}: no namespace for environment {location.env}")
+    parts = [part for part in location.path.split("/") if part]
+    name = ".".join(parts)
+    if not parts or not all(LABEL.match(part) for part in parts) or len(name) > 253:
+        raise RotationError(f"{location}: path must be lowercase DNS-1123 labels naming a Secret")
+    return namespace, name
+
+
+def _permissions(namespaces: dict[str, str], locations: list[Location]) -> Permissions:
+    """get and update on each Secret by name; the store never creates or lists one."""
+    grants = set()
+    for location in locations:
+        namespace, name = _secret(namespaces, location)
+        secret = f"{namespace}/secrets/{name}"
+        grants |= {Grant("kubernetes", "get", secret), Grant("kubernetes", "update", secret)}
+    return Permissions(grants=grants)
+
+
+def settings_permissions(config: dict, locations: list[Location]) -> Permissions:
+    return _permissions({env: entry["namespace"] for env, entry in config["environments"].items()}, locations)
+
+
 class KubernetesStore(NoTopology):
     capabilities = KUBERNETES.capabilities
 
@@ -63,15 +89,12 @@ class KubernetesStore(NoTopology):
         self._environments = dict(environments)
 
     def _object(self, location: Location) -> tuple[httpx.Client, str, str]:
-        lane = self._environments.get(location.env)
-        if lane is None:
-            raise RotationError(f"{location}: no namespace for environment {location.env}")
-        client, namespace = lane
-        parts = [part for part in location.path.split("/") if part]
-        name = ".".join(parts)
-        if not parts or not all(LABEL.match(part) for part in parts) or len(name) > 253:
-            raise RotationError(f"{location}: path must be lowercase DNS-1123 labels naming a Secret")
+        namespace, name = _secret(self._namespaces(), location)
+        client = self._environments[location.env][0]
         return client, f"/api/v1/namespaces/{namespace}/secrets/{name}", f"{namespace}/{name}"
+
+    def _namespaces(self) -> dict[str, str]:
+        return {env: namespace for env, (_, namespace) in self._environments.items()}
 
     def _read(self, location: Location) -> dict:
         client, url, name = self._object(location)
@@ -124,13 +147,7 @@ class KubernetesStore(NoTopology):
         return []
 
     def permissions(self, locations: list[Location]) -> Permissions:
-        """get and update on each Secret by name; the store never creates or lists one."""
-        grants = set()
-        for location in locations:
-            namespace, _, name = self._object(location)[2].partition("/")
-            secret = f"{namespace}/secrets/{name}"
-            grants |= {Grant("kubernetes", "get", secret), Grant("kubernetes", "update", secret)}
-        return Permissions(grants=grants)
+        return _permissions(self._namespaces(), locations)
 
     def doctor(self, locations: list[Location]) -> grant_checks.Checked:
         """Each environment's cluster answers for its own credentials with a SelfSubjectAccessReview."""
@@ -189,7 +206,10 @@ def _named(entries: list[dict], name: str, kind: str) -> dict:
 
 
 def _from_kubeconfig(path: Path, context_name: str | None) -> httpx.Client:
-    kubeconfig = yaml.safe_load(path.read_text())
+    try:
+        kubeconfig = yaml.safe_load(path.read_text())
+    except FileNotFoundError:
+        raise RotationError(f"kubernetes: no kubeconfig at {path}") from None
     context = _named(kubeconfig["contexts"], context_name or kubeconfig["current-context"], "context")
     cluster = _named(kubeconfig["clusters"], context["cluster"], "cluster")
     user = _named(kubeconfig["users"], context["user"], "user")
