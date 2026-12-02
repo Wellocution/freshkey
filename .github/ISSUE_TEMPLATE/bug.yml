@@ -13,7 +13,7 @@ body:
     attributes:
       label: freshkey version
       description: The output of `freshkey --version`, and how you installed it (uv, pipx, pip, a container).
-      placeholder: "0.3.1, uv tool install 'freshkey[aws]'"
+      placeholder: "0.3.2, uv tool install 'freshkey[aws]'"
     validations:
       required: true
   - type: input
