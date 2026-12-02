@@ -626,7 +626,7 @@ Do this only after the first credential has been through a whole rotation and re
 
 Take the recipe chosen in Ask 1 from [../deploy/](../deploy/README.md) and adapt it in a branch. Finish the dry run under "Before go-live" first: it needs the switch at `false`. Ask 4 comes in two parts, as Ask 3 does: first the pull request, whose body tells the person to write `true` to the kill switch (with the exact command) and then merge and deploy it, so the alert test and `doctor` run on the real runner while nothing can rotate (you never deploy it, rule 5); then the document below, which asks for the go-live. Every runner sets `FRESHKEY_HEADLESS=1`, `FRESHKEY_CONFIG`, `ROTATION_JOURNAL` (the same URL as `journal.shared`) and `ROTATION_STATE_DIR` (private, persistent, mode 0700), and pins the freshkey version in `setup-log.md`.
 
-Check these before you propose it. [in-production.md](in-production.md#schedule-and-sizing) has the budget, timeout and worker counts the maintainers run with about 85 credentials in the window:
+Check these before you propose it. [in-production.md](in-production.md#schedule-and-sizing) has the budget, timeout and worker counts the maintainers run with 89 credentials in the window:
 
 | Check | Rule |
 | --- | --- |

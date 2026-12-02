@@ -9,7 +9,7 @@ A connector does not ship without a record (see [../plugins/README.md](../plugin
 | Tier | Meaning |
 | --- | --- |
 | verified | Ran its full lifecycle against the real service within the last seven days. The `infisical` store holds it through the maintainers' production installation, which exercises it every day. |
-| emulated | Has a record, and its contract kit runs in library CI against a real server on loopback: the vendor's own where one exists (a Vault dev server, PostgreSQL, Loki, a kind cluster), and moto for the AWS APIs. That is the server suite (`tests/servers.sh`), which runs on every pull request that touches a connector. |
+| emulated | Has a record, and its contract kit runs in library CI against a local server: the vendor's own where one exists (a Vault dev server, PostgreSQL, Loki, a kind cluster), and moto for the AWS APIs. That is the server suite (`tests/servers.sh`), which runs on every pull request that touches a connector. |
 | documented | Has a record. Its requests are checked by unit tests against fakes, and against the vendor's own API description where `specs/` holds one. |
 
 A connector moves up when the evidence exists. A `freshkey selftest` run on a user's own installation is live evidence for that configuration; see "Testing a connector" below.

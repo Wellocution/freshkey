@@ -42,7 +42,7 @@ The suite runs with the isolation plugin (`-p freshkey.pytest_isolation`, set in
 
 ## New connectors need a research record
 
-A connector is a store, provider, consumer, deploy signal, journal, kill switch, event sink or usage source that talks to an outside system. A new one, or a change to the calls an existing one makes, ships with a research record at `docs/connectors/<name>.md` that lists:
+A connector is a store, consumer, deploy signal, journal, kill switch, event sink or usage source that talks to an outside system. A new one, or a change to the calls an existing one makes, ships with a research record at `docs/connectors/<name>.md` that lists:
 
 1. every API call or SDK method it makes, with the request and response fields it reads;
 2. the semantics it relies on: versioning, compare-and-swap, consistency, pagination, retryable errors and rate limits;
@@ -50,6 +50,8 @@ A connector is a store, provider, consumer, deploy signal, journal, kill switch,
 4. a citation for each line: the vendor's official documentation or source, with the date it was read.
 
 Its tests run the matching contract kit from `freshkey.testing` (`StoreContract`, `ProviderContract`, `ConsumerContract`, `JournalContract`, `KillSwitchContract`) against a fake of the vendor API whose requests pass API conformance, and, in the server suite, against the vendor's own local server where one exists or moto for the AWS APIs. The connector's documentation states its support tier. A connector change without the record does not ship.
+
+A provider calls its vendor's API too. A new provider cites the vendor's documentation for each call in its module docstring, documents its settings in [docs/providers.md](docs/providers.md) or that docstring, and runs `ProviderContract`.
 
 ## API conformance
 
