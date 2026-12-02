@@ -2,8 +2,10 @@
 """Render: a Secret Sync destination the window redeploys when its sync does not (`freshkey.destinations`), and the
 `render` cutover signal (`freshkey.signals`)."""
 
+import threading
 from datetime import datetime, timezone
 
+from ..ambient import describe, progress
 from ..cutover import RENDER_CLOCK_SKEW, RENDER_SYNC_DEPLOY_LEAD, Cutover, Deploy, Signals, carries_sync
 from ..interfaces import SyncDestination
 from ..secret import BrokenImage, RotationError
@@ -83,13 +85,53 @@ class RenderDeploys(SyncDestination):
         )
 
     def fresh_failure(self, window, target, since, label):
-        return window._fresh_failure(
+        failure, deploy = window._fresh_failure(
             label,
             lambda: window.ctx.signals.render_latest_deploy(target),
             since,
             RENDER_DEPLOY_IN_PROGRESS,
             "live",
         )
+        if (
+            failure
+            and deploy
+            and deploy.id
+            and deploy.created_at >= since
+            and deploy.status in RENDER_DEPLOY_FAILED
+            and (retried := self._pull_retry(window, target, deploy.id, label))
+        ):
+            retry_id, status = retried
+            deploy = Deploy(status, datetime.now(timezone.utc), "api", retry_id)
+            failure = None if status == "live" else f"{label}: deploy {retry_id} ended {status} after a retry"
+        return failure, deploy
+
+    def _pull_retry(self, window, target, deploy_id, label):
+        """One new deploy's id and final status when the failed `deploy_id` never started because Render could not pull
+        its image, so no value it carried is to blame; None otherwise, when that cannot be read, or when `deploy_id`
+        is itself a retry. Lanes share the outcome: a deploy is retried once per window."""
+        with window._debts:
+            lock = window.pull_locks.setdefault(deploy_id, threading.Lock())
+        with lock:
+            if deploy_id in window.pull_retries:
+                return window.pull_retries[deploy_id]
+            window.pull_retries[deploy_id] = None
+            signals = window.ctx.signals
+            try:
+                pull_failed = signals.render_pull_failed(target, deploy_id)
+            except Exception as error:
+                progress(f"{label}: could not tell an image pull failure from the credential: {describe(error)}")
+                return None
+            if not pull_failed:
+                return None
+            progress(f"{label}: deploy {deploy_id} could not pull its image; deploying once more")
+            retry_id = self.redeploy(signals, target)
+            window.pull_retries[retry_id] = None
+            status = window._wait(
+                lambda: signals.render_deploy_status(target, retry_id),
+                lambda status: status in RENDER_DEPLOY_IN_PROGRESS,
+            )
+            window.pull_retries[deploy_id] = retry_id, status
+            return retry_id, status
 
     def image_broken(self, window, target, deploy, syncs, written):
         return bool(
@@ -117,6 +159,8 @@ class RenderDeploys(SyncDestination):
             lambda: signals.render_deploy_status(owed.target, deploy_id),
             lambda status: status in RENDER_DEPLOY_IN_PROGRESS,
         )
+        if status in RENDER_DEPLOY_FAILED and (retried := self._pull_retry(window, owed.target, deploy_id, label)):
+            deploy_id, status = retried
         if status in RENDER_DEPLOY_FAILED and signals.render_image_broken(owed.target, deploy_id, synced, None):
             if unhealthy := window._url_failure(self.name, self.display_name(signals, owed.target), label):
                 raise RotationError(f"deploy {deploy_id} ended {status}; {unhealthy}")

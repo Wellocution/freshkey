@@ -225,6 +225,7 @@ class FakeSignals:
         self.render_service_names = {}
         self.render_deploy_statuses = {}
         self.render_broken_images = set()
+        self.render_pull_failures = set()
         self.triggered = []
 
     @staticmethod
@@ -273,6 +274,9 @@ class FakeSignals:
 
     def render_image_broken(self, service_id, deploy_id, synced, redeployed_since):
         return service_id in self.render_broken_images
+
+    def render_pull_failed(self, service_id, deploy_id):
+        return deploy_id in self.render_pull_failures
 
 
 class FakeClock:

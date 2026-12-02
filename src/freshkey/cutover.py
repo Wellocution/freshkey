@@ -39,6 +39,7 @@ RENDER_API = "https://api.render.com/v1"
 # The runner's clock may run ahead of Render's; a deploy this much older than the POST is still the one it created.
 RENDER_CLOCK_SKEW = timedelta(seconds=5)
 RENDER_DEPLOY_PAGE = 100
+RENDER_EVENT_PAGE = 100
 RENDER_SERVED = {"live", "deactivated"}
 # Measured 0.08 to 0.4 s between a sync's own redeploy and its `lastSyncedAt` stamp.
 RENDER_SYNC_DEPLOY_LEAD = timedelta(seconds=30)
@@ -316,6 +317,30 @@ class Signals:
             )
             and _render_artifact(deploy) not in (None, shipped)
             for deploy in deploys
+        )
+
+    def render_pull_failed(self, service_id: str, deploy_id: str) -> bool:
+        """Whether Render could not pull the deploy's image: an `image_pull_failed` event, which names no deploy, lies
+        between that deploy's `deploy_started` and `deploy_ended` events."""
+        events = [
+            item["event"]
+            for item in self._render(f"/services/{service_id}/events", {"limit": RENDER_EVENT_PAGE})
+        ]
+
+        def at(kind: str) -> datetime | None:
+            return next(
+                (
+                    parse_time(event["timestamp"])
+                    for event in events
+                    if event["type"] == kind and (event.get("details") or {}).get("deployId") == deploy_id
+                ),
+                None,
+            )
+
+        started, ended = at("deploy_started"), at("deploy_ended")
+        return bool(started and ended) and any(
+            event["type"] == "image_pull_failed" and started <= parse_time(event["timestamp"]) <= ended
+            for event in events
         )
 
     def render_service_id(self, name: str) -> str:
