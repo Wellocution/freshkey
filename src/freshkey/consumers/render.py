@@ -2,6 +2,7 @@
 """Render: a Secret Sync destination the window redeploys when its sync does not (`freshkey.destinations`), and the
 `render` cutover signal (`freshkey.signals`)."""
 
+import threading
 from datetime import datetime, timezone
 
 from ..ambient import describe, progress
@@ -108,7 +109,9 @@ class RenderDeploys(SyncDestination):
         """One new deploy's id and final status when the failed `deploy_id` never started because Render could not pull
         its image, so no value it carried is to blame; None otherwise, when that cannot be read, or when `deploy_id`
         is itself a retry. Lanes share the outcome: a deploy is retried once per window."""
-        with window._deploy_lock:
+        with window._debts:
+            lock = window.pull_locks.setdefault(deploy_id, threading.Lock())
+        with lock:
             if deploy_id in window.pull_retries:
                 return window.pull_retries[deploy_id]
             window.pull_retries[deploy_id] = None

@@ -3,6 +3,7 @@ import dataclasses
 from functools import partial
 import itertools
 import subprocess
+import threading
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -851,17 +852,6 @@ def test_a_newer_prod_deploy_that_fails_fails_the_health_check(world):
     )
     assert world.switch["set"] == 1
 
-
-def test_a_prod_deploy_that_could_not_pull_its_image_is_retried_once(world):
-    world.fake.sync_list = [prod_sync("/vendors/prod-r3", auto_redeploy=True)]
-    world.signals.render[SERVICE] = Deploy("update_failed", AFTER_WRITE, "new_commit", "dep-pull")
-    world.signals.render_pull_failures.add("dep-pull")
-    result = world.run()
-    assert world.signals.triggered == [SERVICE]
-    assert result["health_failures"] == [] and result["stopped"] is None
-    assert world.switch["set"] == 0
-
-
 def test_a_retry_after_an_image_pull_failure_that_also_fails_fails_the_health_check(world):
     world.fake.sync_list = [prod_sync("/vendors/prod-r3", auto_redeploy=True)]
     world.signals.render[SERVICE] = Deploy("update_failed", AFTER_WRITE, "new_commit", "dep-pull")
@@ -872,6 +862,27 @@ def test_a_retry_after_an_image_pull_failure_that_also_fails_fails_the_health_ch
     assert result["deploys"] == [f"redeployed Render api-server (dep-{SERVICE}-2)"]
     assert any("ended update_failed after a retry" in line for line in result["health_failures"])
     assert world.switch["set"] == 1
+
+def test_a_failed_owed_deploy_ends_while_the_flush_holds_the_deploy_lock(world):
+    """`deploy_env` keeps the deploy lock on its own thread while its pool runs each owed deploy."""
+    world.fake.sync_list = [prod_sync("/vendors/prod-r3", auto_redeploy=False)]
+    world.signals.render_deploy_statuses[SERVICE] = "update_failed"
+    checks = window.Window(world.ctx, CONFIG, True)
+    owed = window.OwedDeploy("render", SERVICE, {"render /vendors/prod-r3": START}, {"prod-r3"})
+    checks.deploy_due["prod"][SERVICE] = owed
+    flushed = []
+    worker = threading.Thread(
+        target=lambda: flushed.append(checks._deploy_owed("prod", checks.deploy_due, SERVICE, owed, False))
+    )
+    with checks._deploy_lock:
+        worker.start()
+        worker.join(10)
+        ended = not worker.is_alive()
+    worker.join()
+    assert ended
+    [(done, failures, _)] = flushed
+    assert done == [] and "ended update_failed" in failures[0]
+    assert world.signals.triggered == [SERVICE]
 
 
 class Monotonic:
@@ -2796,6 +2807,26 @@ def test_in_runner_mode_a_key_added_before_a_pending_write_blocks_its_revoke_wit
 
 
 @pytest.mark.real_cutover
+
+@pytest.mark.real_cutover
+def test_a_recovery_deploys_once_more_after_an_image_pull_failure(world, monkeypatch):
+    registry, key, previous, pickup = daily_dual(world, monkeypatch, auto=True)
+    pickup["deploy"] = False
+    assert world.run(registry=registry)["outcomes"][0].status == "stopped"
+    assert [step["action"] for step in state.dual_key_steps(str(key))] == ["dual-key-stage"]
+    failed = world.signals.render[SERVICE]
+    world.signals.render[SERVICE] = Deploy(failed.status, failed.created_at, "api", "dep-pull")
+    world.signals.render_pull_failures.add("dep-pull")
+    pickup["deploy"] = True
+    world.switch["set"] = 0
+    triggered = len(world.signals.triggered)
+    result = world.run(registry=registry)
+    [outcome] = result["outcomes"]
+    assert world.signals.triggered[triggered:] == [SERVICE, SERVICE]
+    assert outcome.status == "done" and outcome.actions == ["swap"]
+    assert result["health_failures"] == [] and world.switch["set"] == 0
+
+
 @pytest.mark.parametrize(
     "failing_from,overlap,pauses",
     [("stage", None, False), ("swap", None, False), ("swap", "partial", True)],
