@@ -106,7 +106,10 @@ def sweep(ctx, unit, after_step, start_until=None, mutated=None):
                 break
     finally:
         if cleanup_kinds(credential):
-            retry_cleanups(ctx, credential)
+            try:
+                retry_cleanups(ctx, credential)
+            except RotationError as error:
+                outcomes.append(window.Outcome(unit.label, unit.env, "error", reason=window.describe(error)))
     return outcomes
 
 

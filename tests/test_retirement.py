@@ -86,10 +86,14 @@ def test_a_cleanup_a_revoke_left_is_retried_until_it_is_removed(world, monkeypat
     })
     with pytest.raises(RotationError, match="vendor 503"):
         retirement.retry_cleanups(world.ctx, credential)
+    monkeypatch.setattr(window, "revoke_pending", lambda *a: ("revoked", window.Outcome("short", "prod", "stopped", stop=True)))
+    monkeypatch.setattr(state, "pending_propagations", lambda cid: [{"old": {}}])
+    outcomes = retirement.sweep(world.ctx, window.Unit(credential, "prod"), None)
+    assert [(o.status, o.stop) for o in outcomes] == [("stopped", True), ("error", False)]
     copy.fail = False
     retirement.retry_cleanups(world.ctx, credential)
     retirement.retry_cleanups(world.ctx, credential)
-    assert copy.calls == ["app", "app"]
+    assert copy.calls == ["app", "app", "app"]
 
 
 def unit_of(cid, env):

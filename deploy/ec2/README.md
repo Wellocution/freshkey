@@ -30,7 +30,7 @@ The block needs `uv` on the instance; `UV_PYTHON_INSTALL_DIR` keeps a downloaded
 
 Put `freshkey.yaml`, the registry and the files its `paths` name in `/etc/freshkey/`, and fill in the placeholders in `runner.env`. The AWS CLI must be on the `PATH`: the `aws-ssm-parameter` switch and the `s3://` journal call it. With the Infisical store, also install the `infisical` CLI and set `INFISICAL_ROTATOR_IDENTITY_ID` in `runner.env` ([deploy/README.md](../README.md#what-every-runner-sets)).
 
-The unit is a oneshot, so a timer never starts a second window while one runs. `freshkey-retire.timer` runs the retirement pass at 20 past every hour, which revokes a rotation soon after its soak ends instead of at the next window; leave it disabled if you do not want it. A window waits up to 45 minutes for a running pass, so `TimeoutStartSec` (110 minutes) is `window.budget_minutes` plus that wait plus a margin. `journalctl -u freshkey-window -u freshkey-retire` shows each run; ship it to your logs.
+The unit is a oneshot, so a timer never starts a second window while one runs. `freshkey-retire.timer` runs the retirement pass at 20 past every hour, which revokes a rotation soon after its soak ends instead of at the next window; leave it disabled if you do not want it, unless a consumer kind sets `revoke_cleanup` (only the pass runs its `after_revoke`). A window waits up to 45 minutes for a running pass, so `TimeoutStartSec` (110 minutes) is `window.budget_minutes` plus that wait plus a margin. `journalctl -u freshkey-window -u freshkey-retire` shows each run; ship it to your logs.
 
 ## Minimum identity
 
