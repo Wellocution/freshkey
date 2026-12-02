@@ -1,6 +1,6 @@
 # Writing a plugin
 
-Every store, provider, consumer, journal, kill switch, event sink and usage source is a plugin found through a Python entry point, so your own package can add one without changing freshkey. The core is not yet vendor-free: the cutover and window code still carries knowledge of a few deploy platforms (Render, Heroku, Modal, Cloud Run, GitHub) that is planned to move into their plugins. None of it runs unless your registry names those platforms.
+Every store, provider, consumer, journal, kill switch, event sink and usage source is a plugin found through a Python entry point, so your own package can add one without changing freshkey. The cutover and window code also knows a few deploy platforms directly (Render, Heroku, Modal, Cloud Run, GitHub); none of that runs unless your registry names those platforms.
 
 These guides are written so that a person or a coding agent with only the docs, the protocol in `src/freshkey/interfaces.py` and the contract kit in `freshkey.testing` can build a working plugin.
 

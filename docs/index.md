@@ -2,7 +2,7 @@
 
 ## Start
 
-- [../README.md](../README.md): what freshkey does, the safety model, install.
+- [../README.md](../README.md): what freshkey does, what it rotates, how it compares, the safety model, install.
 - Quickstarts, one per store: [local `.env` files](quickstart/local-files.md), [Vault KV v2](quickstart/vault.md), [AWS Secrets Manager](quickstart/aws-secrets-manager.md), [GCP Secret Manager](quickstart/gcp-secret-manager.md), [Kubernetes Secrets](quickstart/kubernetes.md), [Infisical](quickstart/infisical.md).
 - [agent-setup.md](agent-setup.md): for a coding agent setting freshkey up for you, from discovery to a scheduled window, with four approvals kept by a person. What to expect as that person: [agents.md](agents.md#set-up-with-an-agent).
 - [../examples/](../examples/README.md): one complete installation folder per store, and least-privilege grants for the operator and the runner.
@@ -16,7 +16,7 @@
 - [threat-model.md](threat-model.md): what freshkey guarantees, what it cannot protect, and what you must do.
 - [agents.md](agents.md): setting up and driving freshkey with a coding agent, with approvals kept by a person.
 - [../deploy/README.md](../deploy/README.md): running the window on a schedule (cron, GitHub Actions, a Kubernetes CronJob, EC2, a container).
-- [in-production.md](in-production.md): how the maintainers run freshkey: scale, schedule and sizing, soaks, rollout, alerts and the rules they follow.
+- [in-production.md](in-production.md): how the maintainers run freshkey in production, unattended since 2026-10-25: scale, schedule and sizing, soaks, rollout, alerts and the rules they follow.
 
 ## Reference
 

@@ -1,5 +1,5 @@
 name: Suggestion
-description: Suggest a change, a fix or a new connector. freshkey does not accept pull requests right now.
+description: Suggest a change or a new store, provider or connector. The maintainers write every accepted change themselves.
 body:
   - type: markdown
     attributes:

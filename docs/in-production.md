@@ -1,20 +1,31 @@
 # How the maintainers run freshkey
 
-freshkey's first production installation is our own. This page says how that installation is sized, scheduled and operated, so that you (most likely a coding agent setting freshkey up for another organization, see [agent-setup.md](agent-setup.md)) have real reference points when you choose cadences, soaks and a window budget.
+The maintainers have run freshkey unattended in production since 2026-10-25. This page says how that installation is sized, scheduled and operated, so you have real reference points when you choose cadences, soaks and a window budget for your own.
 
-Do not copy the numbers. Each one comes with the reason behind it, and the reason is the part that transfers.
+As of December 2026, from the production journal:
 
-What this page is, and is not:
+| What | Count |
+| --- | --- |
+| Credentials the scheduled window rotates | 89 |
+| Vendor key rotations | about 1,700 |
+| Dual-key app-secret swaps | 910 |
+| Old keys revoked | 1,644 |
+| Schedule | two windows a day, plus an hourly retirement pass |
+
+Every number below comes with the reason behind it. The reason is the part that transfers, so size your own installation from your own readers.
+
+How to read this page:
 
 - It covers the scheduled window: what freshkey rotates and revokes unattended.
-- The numbers were counted from our registry, our `freshkey.yaml` and our runner's scheduler units when freshkey 0.1.0 was prepared. They are rounded.
+- The figures come from the maintainers' registry, `freshkey.yaml`, the runner's scheduler units and the production journal, as of December 2026. Shares are rounded.
 - It names no credential, location, service, host, vendor or time of day. It says what kind of system fills each role, not which product.
+- A coding agent setting freshkey up reads it with [agent-setup.md](agent-setup.md), when it chooses cadences, soaks and the window budget.
 
 ## Scale
 
 | What | Ours | Notes |
 | --- | --- | --- |
-| Credentials the window rotates | about 85 | One registry entry per distinct credential. |
+| Credentials the window rotates | 89 | One registry entry per distinct credential. |
 | Cadence | daily for all but two, which are weekly | See [Cadences](#cadences). |
 | Issuers | about ten outside vendors, plus our own | A bit over a third of the entries are secrets we generate and verify ourselves. |
 | Environments | three: production and two non-production | About 80% of the entries have a production location. The rest are non-production credentials with their own values. |
@@ -120,7 +131,7 @@ For `dual_key` entries, about half clear the previous value after the soak. The 
 
 ## Rollout: from registry entry to enrolled
 
-A new installation should follow the slower path in [agent-setup.md](agent-setup.md#10-growing): first rotation and revoke by hand, one credential enrolled, two full cycles watched. What follows is what we do now that the window is established.
+A new installation starts with the path in [agent-setup.md](agent-setup.md#10-growing): first rotation and revoke by hand, one credential enrolled, two full cycles watched. What follows is how we enroll credentials now that the window is established.
 
 1. **Register it with its readers.** The entry lists every consumer with its pickup mode and evidence, and `copies_outside_store` is empty or each copy has become a consumer. Our CI runs `freshkey check --strict` and an installation check that fails when a secret in the store belongs to no entry, on every pull request.
 2. **Give it its own credential first.** Prefer one credential per reader class, issued to a service identity, and a separate value for non-production where the vendor allows it. A key that belongs to a person cannot be rotated by a runner without breaking that person.

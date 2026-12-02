@@ -8,9 +8,9 @@ A connector does not ship without a record (see [../plugins/README.md](../plugin
 
 | Tier | Meaning |
 | --- | --- |
-| verified | Ran its full lifecycle against the real service within the last seven days. |
-| emulated | Has a record, and its contract kit runs against an official local server or emulator in library CI: the server suite (`tests/servers.sh`), which runs on every pull request that touches a connector. |
-| documented | Has a record. Its requests are checked by unit tests against fakes, and against the vendor's API description where `specs/` holds one. |
+| verified | Ran its full lifecycle against the real service within the last seven days. The `infisical` store holds it through the maintainers' production installation, which exercises it every day. |
+| emulated | Has a record, and its contract kit runs in library CI against a real server on loopback: the vendor's own where one exists (a Vault dev server, PostgreSQL, Loki, a kind cluster), and moto for the AWS APIs. That is the server suite (`tests/servers.sh`), which runs on every pull request that touches a connector. |
+| documented | Has a record. Its requests are checked by unit tests against fakes, and against the vendor's own API description where `specs/` holds one. |
 
 A connector moves up when the evidence exists. A `freshkey selftest` run on a user's own installation is live evidence for that configuration; see "Testing a connector" below.
 
@@ -83,14 +83,14 @@ The `stdout-json` sink needs no record.
 | [github-workflow.md](github-workflow.md) | `freshkey.signals` `github-workflow` | documented |
 | [host-drain.md](host-drain.md) | `freshkey.signals` `host-drain` | documented |
 
-Providers also call vendor APIs. Their records are not written yet; each provider's module docstring describes its calls.
+Providers call vendor APIs too, and are documented beside their settings rather than in a record here: [../providers.md](../providers.md) for `http_token`, `generic_manual`, `cloudflare_api_token`, `postgres_ab` and `dual_key`, the [AWS](../quickstart/aws-secrets-manager.md) and [GCP](../quickstart/gcp-secret-manager.md) quickstarts for the cloud key providers, and, for each vendor provider, its module under `src/freshkey/contrib/providers/`.
 
 ## Testing a connector
 
 Four checks, from cheapest to most real:
 
 1. **Spec conformance.** Unit tests talk to fakes, and every request they send is checked against the vendor's own API description, trimmed into `specs/` (`tests/conformance.py`). `uv run specs/refresh.py --check` reports an upstream pin that moved; library CI runs it weekly.
-2. **The server suite.** `tests/servers.sh` runs the contract kits against official local servers (Vault, PostgreSQL, Loki, moto, kind), pinned by digest. Library CI runs it on pull requests that touch a connector. Passing it makes a connector `emulated`.
+2. **The server suite.** `tests/servers.sh` runs the contract kits against local servers (Vault, PostgreSQL, Loki, a kind cluster, and moto for the AWS APIs), pinned by digest. Library CI runs it on pull requests that touch a connector. Passing it makes a connector `emulated`.
 3. **`freshkey doctor`.** Read-only: asks each configured platform whether this identity holds the grants the connector's `permissions` names.
 4. **`freshkey selftest --store <name> --yes`.** Runs the store contract live on throwaway secrets in your own store and deletes them.
 

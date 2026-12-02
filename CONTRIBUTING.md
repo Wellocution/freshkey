@@ -1,8 +1,13 @@
 # Contributing to freshkey
 
-## Suggestions, not pull requests
+## Issues, not pull requests
 
-freshkey does not accept pull requests or other code contributions at this time; pull requests are closed without review. To suggest a change, [open an issue](https://github.com/Wellocution/freshkey/issues/new/choose): describe the problem or the change you want, and, if you like, include a prompt a coding agent could follow to make it. The maintainers decide what to build and write every change themselves.
+The maintainers decide what to build and write every change themselves, so freshkey takes issues and does not accept pull requests or other code contributions at this time; pull requests are closed without review. [Open an issue](https://github.com/Wellocution/freshkey/issues/new/choose):
+
+- **Bug report**: what you ran, what happened and what you expected, with the freshkey version.
+- **Suggestion**: the problem or the change you want (a new connector, a store, a fix to the docs) and, if you like, a prompt a coding agent could follow to make it.
+
+Questions about setting freshkey up or fitting it to your stack go to [GitHub Discussions](https://github.com/Wellocution/freshkey/discussions).
 
 A `freshkey doctor --json` or `freshkey selftest --json` report from your own installation is welcome in an issue as evidence about a connector.
 
@@ -44,7 +49,7 @@ A connector is a store, provider, consumer, deploy signal, journal, kill switch,
 3. the minimum permissions, as a policy a user can paste (IAM JSON, GCP roles, Vault HCL, a Kubernetes Role and so on);
 4. a citation for each line: the vendor's official documentation or source, with the date it was read.
 
-Its tests run the matching contract kit from `freshkey.testing` (`StoreContract`, `ProviderContract`, `ConsumerContract`, `JournalContract`, `KillSwitchContract`) against a fake of the vendor API whose requests pass API conformance, and, where the vendor has an official local server or emulator, against that server in the server suite. The connector's documentation states its support tier. A connector change without the record does not ship.
+Its tests run the matching contract kit from `freshkey.testing` (`StoreContract`, `ProviderContract`, `ConsumerContract`, `JournalContract`, `KillSwitchContract`) against a fake of the vendor API whose requests pass API conformance, and, in the server suite, against the vendor's own local server where one exists or moto for the AWS APIs. The connector's documentation states its support tier. A connector change without the record does not ship.
 
 ## API conformance
 

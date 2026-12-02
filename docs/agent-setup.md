@@ -234,7 +234,7 @@ A `redeploy` consumer with no pickup and no signal can never be shown cut over, 
 
 ### Limits to plan around
 
-freshkey 0.1.0 does not yet do these. Each one names what to do instead; tell the person in Ask 1 when one applies.
+Nothing built in covers these cases. Each one names the route that works today; tell the person in Ask 1 when one applies.
 
 - **A copy in a platform's own settings, outside a Secret Sync** (a Render, Heroku or Vercel environment variable): nothing built in writes it. Put a Render or Heroku copy behind an Infisical Secret Sync (a sync to Vercel reads `UNKNOWN`, below), write a pickup plugin, or remove the copy.
 - **`.env` files on other machines**: the `env-files` store edits files on the machine freshkey runs on only. Run freshkey on that host, or move the secret to a supported store.
