@@ -1946,7 +1946,7 @@ class Window:
         # When `finish_nonprod` started each credential's pickups: a later recovery of the same write queues none.
         self.nonprod_ran: dict[str, datetime] = {}
         self.provider_health: dict[str, Credential] = {}
-        self.pull_retried: set[str] = set()
+        self.pull_retries: dict[str, tuple[str, str] | None] = {}
         self._steps = threading.local()
         # One flush at a time per kind of debt, held across its deploys; `_debts` guards the debts themselves, briefly.
         self._deploy_lock = threading.RLock()

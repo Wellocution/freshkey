@@ -106,26 +106,29 @@ class RenderDeploys(SyncDestination):
 
     def _pull_retry(self, window, target, deploy_id, label):
         """One new deploy's id and final status when the failed `deploy_id` never started because Render could not pull
-        its image, so no value it carried is to blame; None otherwise, when that cannot be read, or when the window
-        already retried that deploy or deployed it as a retry."""
-        if deploy_id in window.pull_retried:
-            return None
-        signals = window.ctx.signals
-        try:
-            pull_failed = signals.render_pull_failed(target, deploy_id)
-        except Exception as error:
-            progress(f"{label}: could not tell an image pull failure from the credential: {describe(error)}")
-            return None
-        if not pull_failed:
-            return None
-        progress(f"{label}: deploy {deploy_id} could not pull its image; deploying once more")
-        retry_id = self.redeploy(signals, target)
-        window.pull_retried |= {deploy_id, retry_id}
-        status = window._wait(
-            lambda: signals.render_deploy_status(target, retry_id),
-            lambda status: status in RENDER_DEPLOY_IN_PROGRESS,
-        )
-        return retry_id, status
+        its image, so no value it carried is to blame; None otherwise, when that cannot be read, or when `deploy_id`
+        is itself a retry. Lanes share the outcome: a deploy is retried once per window."""
+        with window._deploy_lock:
+            if deploy_id in window.pull_retries:
+                return window.pull_retries[deploy_id]
+            window.pull_retries[deploy_id] = None
+            signals = window.ctx.signals
+            try:
+                pull_failed = signals.render_pull_failed(target, deploy_id)
+            except Exception as error:
+                progress(f"{label}: could not tell an image pull failure from the credential: {describe(error)}")
+                return None
+            if not pull_failed:
+                return None
+            progress(f"{label}: deploy {deploy_id} could not pull its image; deploying once more")
+            retry_id = self.redeploy(signals, target)
+            window.pull_retries[retry_id] = None
+            status = window._wait(
+                lambda: signals.render_deploy_status(target, retry_id),
+                lambda status: status in RENDER_DEPLOY_IN_PROGRESS,
+            )
+            window.pull_retries[deploy_id] = retry_id, status
+            return retry_id, status
 
     def image_broken(self, window, target, deploy, syncs, written):
         return bool(
