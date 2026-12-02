@@ -4,7 +4,7 @@ Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor 
 
 ## 0.3.0
 
-- `freshkey grants [--format text|json|aws|gcp|vault|kubernetes]`: what the runner identity needs for the window's entries, collected from every plugin's `permissions` (stores, providers, pickups, journal, kill switch, usage source), each grant labeled with the entries or plugins that need it. `aws` prints one IAM policy, `gcp` the permissions and role bindings, `vault` a policy and `kubernetes` a Role per namespace; `text` also names what no format renders (a store whose plugin names no grants, GitHub and Postgres grants, the CLIs the host needs) and each window-cadence entry it left out, with why. Read-only: a person applies the output, then `freshkey doctor` checks it.
+- `freshkey grants [--format text|json|aws|gcp|vault|kubernetes]`: what the runner identity needs for the window's entries, collected from every plugin's `permissions` (stores, providers, pickups, journal, kill switch, usage source), each grant labeled with the entries or plugins that need it. `aws` prints one IAM policy, `gcp` the permissions and role bindings, `vault` a policy and `kubernetes` a Role per namespace; `text` also names what no format renders (a store whose plugin names no grants, GitHub and Postgres grants, the CLIs the host needs) and each window-cadence entry it left out, with why. Read-only: a person applies the output. `freshkey doctor` then checks it, asking on the store for every registry entry's locations, not only the window's.
 - `aws_iam_access_key`, `gcp_sa_key` and `ssh_authorized_key` now name their IAM, service-account-key and SSM grants in `permissions().grants`.
 
 ## 0.2.0

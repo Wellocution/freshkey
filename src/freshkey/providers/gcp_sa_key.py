@@ -28,6 +28,7 @@ KEY_PERMISSIONS = (
     "iam.serviceAccountKeys.delete",
     "iam.serviceAccountKeys.disable",
     "iam.serviceAccountKeys.list",
+    "iam.serviceAccounts.get",
 )
 
 MAX_KEYS_PER_SA = 10

@@ -6,10 +6,13 @@ the kill switch and the usage source. Each grant names the entries or plugins th
 `gcp` the permissions by resource and the role bindings, `vault` a policy, `kubernetes` a Role per namespace; `text`
 lists everything, including what no format renders (a store whose plugin names no grants, GitHub token permissions,
 Postgres privileges, the CLIs the host needs). It builds each store as the operator's login does, reads nothing from
-them, and never applies a grant: a person reviews the output and applies it, then `freshkey doctor` checks it."""
+them, and never applies a grant: a person reviews the output and applies it. `freshkey doctor` then checks it, but on
+the store it asks for read and write on every registry entry's locations, so it also reports what entries outside the
+window would need."""
 
 import argparse
 import json
+import re
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -22,6 +25,7 @@ from .secret import RotationError
 
 SCHEMA_VERSION = 1
 FORMATS = ("text", "json", "aws", "gcp", "vault", "kubernetes")
+SECRET_SUFFIX = re.compile(r"(:secret:.+)-x{6}$")
 STORE_WRITE_ACTIONS = frozenset({"secretsmanager:PutSecretValue", "secretmanager.versions.add", "update"})
 
 
@@ -33,6 +37,7 @@ class Needs:
     store_reads: dict[str, set[Location]] = field(default_factory=lambda: defaultdict(set))
     store_writes: dict[str, set[Location]] = field(default_factory=lambda: defaultdict(set))
     ungranted_stores: set[str] = field(default_factory=set)
+    notes: list[str] = field(default_factory=list)
 
     def add(self, source: str, granted: Permissions, default_store: str = "") -> None:
         for grant in granted.grants:
@@ -95,9 +100,13 @@ def collect(reg) -> Needs:
         if hasattr(plugin, "permissions"):
             needs.add(source, plugin.permissions())
     if "usage_source" in config:
-        source = installation.usage_source(None, installation.usage_source_tables())
-        if hasattr(source, "permissions"):
-            needs.add("usage_source", source.permissions())
+        try:
+            source = installation.usage_source(None, installation.usage_source_tables())
+        except (RotationError, ValueError) as error:
+            needs.notes.append(f"usage_source: not built ({type(error).__name__}); its connector page lists its grants")
+        else:
+            if hasattr(source, "permissions"):
+                needs.add("usage_source", source.permissions())
     return needs
 
 
@@ -111,7 +120,7 @@ def aws_policy(needs: Needs) -> dict:
     by_resource: dict[str, set[str]] = defaultdict(set)
     sources: dict[str, set[str]] = defaultdict(set)
     for grant, needed_by in on("aws", needs).items():
-        resource = grant.resource.replace("{account}", "*")
+        resource = SECRET_SUFFIX.sub(r"\1-??????", grant.resource.replace("{account}", "*"))
         by_resource[resource].add(grant.action)
         sources[resource] |= needed_by
     by_actions: dict[tuple[str, ...], list[str]] = defaultdict(list)
@@ -221,6 +230,7 @@ def text(needs: Needs, reg_ids: list[str], skipped: list[str]) -> str:
             f"store {name}: its plugin names no grants; give the runner read on {len(needs.store_reads[name])} "
             f"locations and write on {len(writes)} in the store's own access rules (`--format json` lists them)"
         )
+    lines += needs.notes
     for cli, sources in sorted(needs.clis.items()):
         lines.append(f"the host needs a signed-in {cli} CLI  (needed by {', '.join(sorted(sources))})")
     return "\n".join(lines) + "\n"
@@ -235,7 +245,7 @@ def render(needs: Needs, reg_ids: list[str], skipped: list[str], fmt: str) -> st
         "json": lambda: document(needs, reg_ids, skipped),
         "aws": lambda: aws_policy(needs),
         "gcp": lambda: gcp_document(needs),
-        "kubernetes": lambda: kubernetes_roles(needs),
+        "kubernetes": lambda: {"apiVersion": "v1", "kind": "List", "items": kubernetes_roles(needs)},
     }[fmt]()
     return json.dumps(body, indent=2) + "\n"
 

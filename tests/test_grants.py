@@ -5,7 +5,8 @@ import json
 
 import yaml
 
-from freshkey import cli
+from freshkey import cli, grants
+from freshkey.permissions import Grant, Permissions
 
 from .test_doctor import VAULT, write_installation
 
@@ -54,9 +55,17 @@ def test_grants_name_what_each_need_is_for_and_render_per_platform(tmp_path, cho
     [iam] = [s for s in policy["Statement"] if s["Resource"] == "arn:aws:iam::*:user/deployer"]
     assert "iam:UpdateAccessKey" in iam["Action"]
 
-    [role] = json.loads(run(tmp_path, capsys, "kubernetes"))
+    [role] = json.loads(run(tmp_path, capsys, "kubernetes"))["items"]
     assert role["metadata"]["namespace"] == "shop"
     assert {"apiGroups": ["apps"], "resources": ["deployments"], "verbs": ["get", "patch"], "resourceNames": ["api"]} in role["rules"]
     assert {"apiGroups": [""], "resources": ["pods"], "verbs": ["list"]} in role["rules"]
 
     assert 'path "secret/data/app/ci" {\n  capabilities = ["read", "update"]\n}' in run(tmp_path, capsys, "vault")
+
+
+def test_a_secrets_manager_grant_matches_the_random_suffix_of_real_arns():
+    needs = grants.Needs()
+    secret = "arn:aws:secretsmanager:us-east-1:{account}:secret:acme/prod/api-xxxxxx"
+    needs.add("store aws", Permissions(grants={Grant("aws", "secretsmanager:GetSecretValue", secret)}))
+    [statement] = grants.aws_policy(needs)["Statement"]
+    assert statement["Resource"] == "arn:aws:secretsmanager:us-east-1:*:secret:acme/prod/api-??????"
