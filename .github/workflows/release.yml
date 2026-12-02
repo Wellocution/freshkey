@@ -10,6 +10,7 @@ permissions:
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
+    secrets: inherit
 
   build:
     needs: ci
@@ -33,6 +34,18 @@ jobs:
         run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
       - name: Build sdist and wheel
         run: uv build --no-sources
+      - name: Maintainers' deny-list scan of the built sdist and wheel
+        env:
+          DENY_LIST: ${{ secrets.FRESHKEY_DENY_LIST }}
+        run: |
+          test -n "$DENY_LIST" || { echo "::error::the FRESHKEY_DENY_LIST secret is not set"; exit 1; }
+          list="$RUNNER_TEMP/deny-list.txt"
+          printf '%s\n' "$DENY_LIST" > "$list"
+          unpacked="$RUNNER_TEMP/unpacked"
+          mkdir -p "$unpacked/sdist" "$unpacked/wheel"
+          tar -xzf dist/*.tar.gz -C "$unpacked/sdist"
+          python3 -m zipfile -e dist/*.whl "$unpacked/wheel"
+          python3 scripts/scrub.py --deny-list "$list" "$unpacked"
       - name: Hash-pinned requirements per extra, from uv.lock and the built wheel
         run: |
           mkdir requirements

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   workflow_call:
 
 permissions:
@@ -134,3 +135,21 @@ jobs:
         run: python3 scripts/scrub.py --require-gitleaks
       - name: Secret scan of the history
         run: gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .
+      - name: Maintainers' deny-list scan of the tree, commit messages, refs and PR text
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          DENY_LIST: ${{ secrets.FRESHKEY_DENY_LIST }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          test -n "$DENY_LIST" || { echo "::error::the FRESHKEY_DENY_LIST secret is not set"; exit 1; }
+          list="$RUNNER_TEMP/deny-list.txt"
+          printf '%s\n' "$DENY_LIST" > "$list"
+          meta="$RUNNER_TEMP/meta"
+          mkdir "$meta"
+          git log --all --format='%s%n%b' > "$meta/messages.txt"
+          git for-each-ref --format='%(refname)' > "$meta/refs.txt"
+          printf '%s\n%s\n%s\n' "$HEAD_REF" "$PR_TITLE" "$PR_BODY" > "$meta/pull-request.txt"
+          python3 scripts/scrub.py --deny-list "$list" .
+          python3 scripts/scrub.py --deny-list "$list" "$meta"
