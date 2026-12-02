@@ -112,8 +112,8 @@ class StoreSpec:
     (`package.module:function`, called as `factory(config, base) -> InstalledStore` and imported on first use) and the
     capabilities every store it builds has. The store class reads its `capabilities` from here. An optional
     `permissions` (`package.module:function`, called as `function(config, locations) -> Permissions`) says what the store
-    needs on those locations from its settings alone, so `freshkey grants` signs in to nothing; without it, grants asks
-    the built store."""
+    needs on those locations from its settings alone, so `freshkey grants` need not sign in to it; without it, grants
+    asks the built store."""
 
     factory: str
     capabilities: StoreCapabilities

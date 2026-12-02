@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
 """The first-party stores (`freshkey.stores` entry points). Light: the offline check reads these specs, and a store
-module is imported only when its store is built."""
+module is imported only when its store is built or `freshkey grants` asks it for its grants."""
 
 from collections.abc import Sequence
 from itertools import combinations

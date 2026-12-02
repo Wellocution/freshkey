@@ -5,10 +5,11 @@ locations the entries read and write, each provider, each pickup target, the jou
 the kill switch and the usage source. Each grant names the entries or plugins that need it. `aws` prints one IAM policy,
 `gcp` the permissions by resource and the role bindings, `vault` a policy, `kubernetes` a Role per namespace; `text`
 lists everything, including what no format renders (a store whose plugin names no grants, GitHub token permissions,
-Postgres privileges, the CLIs the host needs). It needs no login or cluster: each first-party store's grants follow from
-its settings, and a third-party store whose spec names no `permissions` is built as the operator's login does. It reads
-nothing from any platform and never applies a grant: a person reviews the output and applies it. `freshkey doctor` then
-checks it, but on the store it asks for read and write on every registry entry's locations, so it also reports what
+Postgres privileges, the CLIs the host needs). The `vault-kv2`, `kubernetes`, `aws-secrets-manager` and
+`gcp-secret-manager` stores give their grants from their settings, so it needs no login or cluster for them; an
+Infisical store, or a third-party store whose spec names no `permissions`, is built as the operator's login does. It
+reads nothing from any platform and never applies a grant: a person reviews the output and applies it. `freshkey doctor`
+then checks it, but on the store it asks for read and write on every registry entry's locations, so it also reports what
 entries outside the window would need."""
 
 import argparse
@@ -65,8 +66,8 @@ def window_credentials(reg) -> tuple[list, list[str]]:
 
 
 def collect(reg) -> Needs:
-    """Offline: the first-party stores answer from their settings, and the journal, kill switch and usage source are
-    built without signing in; a third-party store whose spec cannot answer is built as the operator's login does."""
+    """Offline but for building a store whose spec cannot answer from its settings, and the journal, kill switch and
+    usage source, which their plugins build without a network call."""
     needs = Needs()
     stores, default = installation.store_settings()
     kinds = pickup.consumers()
