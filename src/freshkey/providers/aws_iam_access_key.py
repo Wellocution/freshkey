@@ -12,10 +12,18 @@ from ..cutover import parse_time
 from ..gate import GateDecision, Usage, UsageReading
 from ..model import Location, SecretRecord
 from ..secret import RotationError, Secret
-from ..permissions import engine_field
+from ..permissions import Grant, engine_field
 from ..runner import read_current
 from .base import DisableThenDelete, Minted, Provider, retry_until
 from . import AWS_IAM_ACCESS_KEY
+
+IAM_KEY_ACTIONS = (
+    "iam:CreateAccessKey",
+    "iam:DeleteAccessKey",
+    "iam:GetAccessKeyLastUsed",
+    "iam:ListAccessKeys",
+    "iam:UpdateAccessKey",
+)
 
 DEACTIVATED = "aws-key-deactivated"
 
@@ -62,7 +70,9 @@ class AwsIamAccessKey(DisableThenDelete, Provider):
                 engine.get("secret_key", "AWS_SECRET_ACCESS_KEY"),
             }
         )
-        granted.aws_users.add(engine_field(credential, "iam_user"))
+        user = engine_field(credential, "iam_user")
+        granted.aws_users.add(user)
+        granted.grants |= {Grant("aws", action, f"arn:aws:iam::{{account}}:user/{user}") for action in IAM_KEY_ACTIONS}
         return granted
 
     def __init__(self, credential, ctx):

@@ -407,9 +407,10 @@ Once two or more entries have pickups, run `freshkey window --lanes` (read-only)
 
 Assemble one document for everything the first batch needs. Sources, in this order:
 
-1. The connector record of each plugin in `freshkey.yaml` (store, journal, kill switch, sink) and of each pickup kind in the registry: its "Minimum permissions" section is a policy a person can paste ([connectors/README.md](connectors/README.md)).
-2. The provider's permissions: the "Permissions" section of the store's quickstart for `aws_iam_access_key` and `gcp_sa_key`; for `http_token`, the vendor's own scope for a token that may create, list and delete keys.
-3. [../examples/grants/](../examples/grants/): complete AWS policies and a GCP role list for an operator and a runner, built from those records, to adapt.
+1. `freshkey grants` once the batch is in the registry: the runner's grants for every window entry, each labeled with what needs it. `--format aws`, `gcp`, `vault` or `kubernetes` prints a policy to adapt; `text` names what no format renders and every window-cadence entry it left out. The operator's grants are the same for the first credential's entry, without the journal and kill switch writes.
+2. The connector record of each plugin in `freshkey.yaml` (store, journal, kill switch, sink) and of each pickup kind in the registry: its "Minimum permissions" section is a policy a person can paste ([connectors/README.md](connectors/README.md)).
+3. The provider's permissions: the "Permissions" section of the store's quickstart for `aws_iam_access_key` and `gcp_sa_key`; for `http_token`, the vendor's own scope for a token that may create, list and delete keys.
+4. [../examples/grants/](../examples/grants/): complete AWS policies and a GCP role list for an operator and a runner, built from those records, to adapt.
 
 Keep two identities apart:
 
