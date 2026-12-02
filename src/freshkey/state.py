@@ -27,7 +27,7 @@ JOURNAL_ACTIONS = {
     "named-mint-cleaned",
     "openai-mint-intent",
     "openai-mint-cleaned",
-    "expo-cleanup",
+    "revoke-cleanup",
     "pickup",
     "propagate-started",
     "propagate-progress",

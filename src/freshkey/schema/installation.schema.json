@@ -99,6 +99,11 @@
           "minLength": 1,
           "description": "A last line for each message the window sends a person, such as where to read the full log."
         },
+        "retirement_alert_footer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The same for the retirement pass (`window --retire`); without it, alert_footer."
+        },
         "pickup_minutes": {
           "type": "object",
           "description": "Typical (p90) minutes of pickup duration classes a consumer names, beside and over the built-in ones.",

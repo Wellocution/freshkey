@@ -36,6 +36,8 @@ FAILED_STARTS = (
     "container failed to become healthy",
 )
 PLAN_ATTEMPTS = 3
+# A no-traffic revision can still report Ready=Unknown when the update returns.
+READY_WAIT_S = 300
 
 
 class CloudRunRevision(Consumer):
@@ -586,6 +588,10 @@ def _carries(target, serving, bindings, removed):
     return all(bound[variable] is None for variable in removed)
 
 
+def _ready(revision: dict) -> dict:
+    return next((row for row in revision["status"].get("conditions", []) if row.get("type") == "Ready"), {})
+
+
 def _pickup_revision(target, serving, update_flags, guard):
     """A no-traffic revision of the serving image with the rotated secrets, ready and otherwise identical to it."""
     flags = _cloud_flags(target)
@@ -611,14 +617,19 @@ def _pickup_revision(target, serving, update_flags, guard):
     revision = service["status"]["latestCreatedRevisionName"]
     if revision != f"{target['service']}-{suffix}":
         raise RotationError("Cloud Run pickup created an unexpected revision")
-    created = pickup._cli(
-        ["gcloud", "run", "revisions", "describe", revision, *flags, "--format=json"]
+    created = retry_until(
+        READY_WAIT_S,
+        lambda: guard()
+        or pickup._cli(["gcloud", "run", "revisions", "describe", revision, *flags, "--format=json"]),
+        done=lambda described: _ready(described).get("status") in ("True", "False"),
     )
-    if not any(
-        row.get("type") == "Ready" and row.get("status") == "True"
-        for row in created["status"].get("conditions", [])
-    ):
-        raise RotationError("Cloud Run pickup revision is not ready")
+    ready = _ready(created)
+    if ready.get("status") != "True":
+        raise RotationError(
+            f"Cloud Run pickup revision {revision} in {target['region']} is not ready "
+            f"(Ready={ready.get('status', 'missing')}, {ready.get('reason', 'no reason')}: "
+            f"{str(ready.get('message', ''))[:300]})"
+        )
     if created["status"].get("imageDigest") != serving["status"]["imageDigest"]:
         raise RotationError("Cloud Run pickup changed the image")
     # A CI build can still rewrite the template between planning and the update.

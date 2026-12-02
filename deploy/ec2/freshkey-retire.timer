@@ -1,0 +1,10 @@
+[Unit]
+Description=freshkey retirement pass, hourly
+
+[Timer]
+OnCalendar=*-*-* *:20:00
+AccuracySec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

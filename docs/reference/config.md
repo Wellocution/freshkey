@@ -70,6 +70,7 @@ The scheduled run. Every key is optional; the defaults are cadence_days [1, 7], 
 | `memory_reserve_mb` | integer | no | minimum 0 |
 | `risk_order` | list of string | no | min items 1; unique items |
 | `alert_footer` | string | no | min length 1 |
+| `retirement_alert_footer` | string | no | min length 1 |
 | `pickup_minutes` | mapping | no | values: integer |
 
 ### `deploy_checks`

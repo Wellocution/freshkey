@@ -21,16 +21,16 @@ sudo UV_PYTHON_INSTALL_DIR=/opt/freshkey/python uv venv --python 3.12 /opt/fresh
 sudo uv pip install --python /opt/freshkey/venv --require-hashes -r /opt/freshkey/requirements-aws.txt
 sudo install -d -m 0755 /etc/freshkey
 sudo install -m 0644 runner.env /etc/freshkey/runner.env
-sudo install -m 0644 freshkey-window.service freshkey-window.timer /etc/systemd/system/
+sudo install -m 0644 freshkey-window.service freshkey-window.timer freshkey-retire.service freshkey-retire.timer /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now freshkey-window.timer
+sudo systemctl enable --now freshkey-window.timer freshkey-retire.timer
 ```
 
 The block needs `uv` on the instance; `UV_PYTHON_INSTALL_DIR` keeps a downloaded Python where the service can read it ([installing](../README.md#installing)). Swap `requirements-aws.txt` for the extras you need, such as `requirements-all.txt`. It also runs `gh`, which needs a GitHub login; to keep every credential off the instance, run the two `gh` lines on your own machine and copy the verified file over.
 
 Put `freshkey.yaml`, the registry and the files its `paths` name in `/etc/freshkey/`, and fill in the placeholders in `runner.env`. The AWS CLI must be on the `PATH`: the `aws-ssm-parameter` switch and the `s3://` journal call it. With the Infisical store, also install the `infisical` CLI and set `INFISICAL_ROTATOR_IDENTITY_ID` in `runner.env` ([deploy/README.md](../README.md#what-every-runner-sets)).
 
-The unit is a oneshot, so a timer never starts a second window while one runs. `TimeoutStartSec` (65 minutes) sits a few minutes above `window.budget_minutes`. `journalctl -u freshkey-window` shows each run; ship it to your logs.
+The unit is a oneshot, so a timer never starts a second window while one runs. `freshkey-retire.timer` runs the retirement pass at 20 past every hour, which revokes a rotation soon after its soak ends instead of at the next window; leave it disabled if you do not want it, unless a consumer kind sets `revoke_cleanup` (only the pass runs its `after_revoke`). A window waits up to 45 minutes for a running pass, so `TimeoutStartSec` (110 minutes) is `window.budget_minutes` plus that wait plus a margin. `journalctl -u freshkey-window -u freshkey-retire` shows each run; ship it to your logs.
 
 ## Minimum identity
 

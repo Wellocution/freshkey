@@ -107,7 +107,8 @@ class Consumer(Protocol):
     A kind that `shares_runs` lets the writes of several credentials (or, with `merges_own_targets`, several targets of
     one) whose targets have one `merge_key` share one deploy of their `merged` target. `drain`: how long old instances
     keep serving after a delivery. `revoke_cleanup`: the provider modules whose revoke leaves a copy at this kind's
-    target, checked by `before_revoke` and removed after the revoke (the revoke record's `cleanup_targets`).
+    target, checked by `before_revoke` and removed by `after_revoke` in the retirement pass (the revoke record's
+    `cleanup_targets`, `retirement.retry_cleanups`).
     `deploys_in_deliver`: `deliver` returns only once the deploy took, and `verify` accepts a later deploy of the same
     `resources` that carries the current source values; such pickups take turns per resource across the window's lanes
     (`pickup.Admission`) instead of holding a dev or staging unit back until prod's lane ends. `memory_mb`: the most
@@ -159,6 +160,10 @@ class Consumer(Protocol):
 
     def before_revoke(self, ctx, target: dict, old: dict) -> None:
         """Raises RotationError while the target still uses `old`, which a `revoke_cleanup` provider is retiring."""
+
+    def after_revoke(self, ctx, target: dict, old: dict) -> None:
+        """Removes the copy of `old` a `revoke_cleanup` provider's revoke left at the target; raises RotationError to
+        have the next retirement pass try again."""
 
     def receipt_holds(self, ctx, target: dict, receipt: dict, since) -> bool:
         """Whether a journaled receipt still stands, so the pickup is not redeployed."""

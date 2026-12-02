@@ -1,3 +1,4 @@
 CRON_TZ=UTC
 SHELL=/bin/sh
-0 6,18 * * * freshkey flock --nonblock --conflict-exit-code 75 /var/lib/freshkey/window.lock timeout 65m /opt/freshkey/run-window.sh >> /var/log/freshkey/window.log 2>&1
+0 6,18 * * * freshkey timeout 110m /opt/freshkey/run-window.sh >> /var/log/freshkey/window.log 2>&1
+20 * * * * freshkey timeout 45m /opt/freshkey/run-window.sh --retire >> /var/log/freshkey/window.log 2>&1

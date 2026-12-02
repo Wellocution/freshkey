@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "freshkey"
-version = "0.1.0"
+version = "0.2.0"
 description = "Rotate credentials with overlap: mint, verify, propagate to the secret store, revoke on evidence of disuse."
 readme = "README.md"
 license = "FSL-1.1-ALv2"

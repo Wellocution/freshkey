@@ -13,6 +13,7 @@ freshkey import <credential-id> --old-version <n> --rotated-at <iso> [--execute]
 freshkey due                                         offline reminders for credentials a person rotates
 freshkey window [--execute]                          the scheduled run over every enrolled credential
 freshkey window --lanes                              read-only: which units run side by side, which take turns and why
+freshkey window --retire --execute                   the hourly retirement pass: revokes, clears and trims due between windows
 freshkey check [--strict] [--json]                   the config and registry, offline
 freshkey doctor [--json]                             what each configured plugin can reach and is allowed; read-only
 freshkey selftest --store <name> [--yes]             the store contract, live, on a throwaway secret it deletes after
@@ -47,6 +48,7 @@ from . import (
     installation,
     parallel,
     registry,
+    retirement,
     runner,
     selftest,
     state,
@@ -272,6 +274,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="window: read-only report of which units run side by side, which take turns, why, and what to change",
     )
+    parser.add_argument(
+        "--retire",
+        action="store_true",
+        help="window: the retirement pass between windows (needs --execute; skips when a window or pass holds the lock)",
+    )
     parser.add_argument("--registry", type=Path, help="default: the installation's paths.registry")
     parser.add_argument(
         "--json",
@@ -305,9 +312,11 @@ def main(argv: list[str] | None = None) -> int:
         or args.credential
         or args.approve
     ):
-        parser.error("window takes only --execute, --lanes, --json, --registry and --config")
-    if args.lanes and (args.target != "window" or args.execute):
+        parser.error("window takes only --execute, --lanes, --retire, --json, --registry and --config")
+    if args.lanes and (args.target != "window" or args.execute or args.retire):
         parser.error("--lanes is a read-only report of `window`")
+    if args.retire and (args.target != "window" or not args.execute):
+        parser.error("--retire is `window --retire --execute`; `window --json` shows what awaits retirement read-only")
     if args.target == "import" and (
         not args.credential or args.old_version is None or args.rotated_at is None
     ):
@@ -345,6 +354,36 @@ def nothing_pending(credential, args: argparse.Namespace, out) -> int:
     return 0
 
 
+def run_window(args: argparse.Namespace, out, client, ctx, reg) -> int:
+    result = window.run(ctx, reg, execute=args.execute)
+    posted = []
+
+    def send_window(sink):
+        posted.append(
+            window.report(sink, result, footer=installation.settings()["window"].get("alert_footer"))
+        )
+        for event in window.window_events(result):
+            sink.event(event)
+
+    sink_error = report_to_sink(client, send_window)
+    if args.json:
+        print_json({**result, "sink_error": sink_error} if sink_error else result, out)
+    else:
+        print(window.summary(result))
+    failed = any(
+        o.status == "error" or (o.status == "stopped" and not o.stop)
+        for o in result["outcomes"]
+    ) or any(
+        line.startswith("FAILED") and not window.cut_by_deadline(line)
+        for line in result["deploys"]
+    )
+    # A stop at the deadline is the next window's recovery, not a failure.
+    stopped = result["stopped"] and not result.get("at_deadline")
+    # A stuck state an earlier run already posted fails no later run: a failure notice would repeat it.
+    reported = bool(posted) and window.all_reported(posted[0], result)
+    return 1 if sink_error or ((stopped or failed) and not reported) else 0
+
+
 def run(args: argparse.Namespace, out) -> int:
     """With --json only the one document reaches `out`; progress lines a run prints go to stderr."""
     try:
@@ -364,36 +403,18 @@ def run(args: argparse.Namespace, out) -> int:
             else:
                 print(parallel.text(report))
             return 0
+        if args.retire:
+            code, result = retirement.run(reg)
+            if args.json:
+                print_json(result or {"mode": "execute", "outcomes": [], "stopped": None}, out)
+            return code
         client = installation.secret_store()
         ctx = Context(store=client, registry=reg)
+        if args.target == "window" and args.execute:
+            with retirement.window_lock(retirement.WINDOW_LOCK_WAIT):
+                return run_window(args, out, client, ctx, reg)
         if args.target == "window":
-            result = window.run(ctx, reg, execute=args.execute)
-            posted = []
-
-            def send_window(sink):
-                posted.append(
-                    window.report(sink, result, footer=installation.settings()["window"].get("alert_footer"))
-                )
-                for event in window.window_events(result):
-                    sink.event(event)
-
-            sink_error = report_to_sink(client, send_window)
-            if args.json:
-                print_json({**result, "sink_error": sink_error} if sink_error else result, out)
-            else:
-                print(window.summary(result))
-            failed = any(
-                o.status == "error" or (o.status == "stopped" and not o.stop)
-                for o in result["outcomes"]
-            ) or any(
-                line.startswith("FAILED") and not window.cut_by_deadline(line)
-                for line in result["deploys"]
-            )
-            # A stop at the deadline is the next window's recovery, not a failure.
-            stopped = result["stopped"] and not result.get("at_deadline")
-            # A stuck state an earlier run already posted fails no later run: a failure notice would repeat it.
-            reported = bool(posted) and window.all_reported(posted[0], result)
-            return 1 if sink_error or ((stopped or failed) and not reported) else 0
+            return run_window(args, out, client, ctx, reg)
         credential = registry.credential(
             reg, args.credential if args.target == "import" else args.target
         )
