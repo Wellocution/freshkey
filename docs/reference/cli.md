@@ -31,6 +31,7 @@ freshkey window [--execute]                          the scheduled run over ever
 freshkey window --lanes                              read-only: which units run side by side, which take turns and why
 freshkey window --retire --execute                   the hourly retirement pass: revokes, clears and trims due between windows
 freshkey check [--strict] [--json]                   the config and registry, offline
+freshkey grants [--format F]                         what the runner needs for the window, per platform
 freshkey doctor [--json]                             what each configured plugin can reach and is allowed; read-only
 freshkey selftest --store <name> [--yes]             the store contract, live, on a throwaway secret it deletes after
 freshkey demo-vendor [--port 8765]                   a stand-in vendor key API on 127.0.0.1 for the local quickstart

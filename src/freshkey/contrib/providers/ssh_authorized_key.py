@@ -29,6 +29,7 @@ from ... import installation
 from ...consumers.host_drain import run_document
 from ...gate import Usage, UsageReading
 from ...model import Location, SecretRecord
+from ...permissions import Grant
 from ...providers.base import Minted, Provider, sole_value
 from ...secret import RotationError, Secret
 
@@ -134,7 +135,13 @@ class SshAuthorizedKey(Provider):
     @classmethod
     def permissions(cls, credential, reg):
         granted = super().permissions(credential, reg)
-        granted.ssh_key_instances.add(credential.provider["instance"])
+        instance = credential.provider["instance"]
+        granted.ssh_key_instances.add(instance)
+        granted.grants |= {
+            Grant("aws", "ssm:SendCommand", f"arn:aws:ec2:*:{{account}}:instance/{instance}"),
+            Grant("aws", "ssm:SendCommand", f"arn:aws:ssm:*:{{account}}:document/{ssm_document()}"),
+            Grant("aws", "ssm:GetCommandInvocation", "*"),
+        }
         granted.clis |= {"aws", "ssh"}
         return granted
 

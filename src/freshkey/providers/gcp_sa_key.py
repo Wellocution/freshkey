@@ -19,9 +19,16 @@ from ..gate import Usage, UsageReading
 from ..model import Location, SecretRecord
 from ..store import is_reference, resolved_value
 from ..secret import RotationError, Secret, shown
-from ..permissions import project_of, engine_field
+from ..permissions import Grant, engine_field, project_of
 from .base import DisableThenDelete, Minted, Provider, require_https, retry_until
 from . import GCP_SA_KEY
+
+KEY_PERMISSIONS = (
+    "iam.serviceAccountKeys.create",
+    "iam.serviceAccountKeys.delete",
+    "iam.serviceAccountKeys.disable",
+    "iam.serviceAccountKeys.list",
+)
 
 MAX_KEYS_PER_SA = 10
 JWT_BEARER = "urn:ietf:params:oauth:grant-type:jwt-bearer"
@@ -169,6 +176,9 @@ class GcpSaKey(DisableThenDelete, Provider):
         granted = super().permissions(credential, reg)
         email = engine_field(credential, "service_account")
         granted.gcp_service_accounts.add(email)
+        granted.grants |= {
+            Grant("gcp", permission, f"projects/{project_of(email)}/serviceAccounts/{email}") for permission in KEY_PERMISSIONS
+        }
         granted.gcp_project_roles.add((project_of(email), "roles/monitoring.viewer"))
         return granted
 
