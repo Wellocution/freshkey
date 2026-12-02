@@ -16,6 +16,8 @@ secret_store:
 
 The entry point is a `freshkey.plugins.StoreSpec`: the factory as `package.module:function`, and the store's capabilities. `freshkey check` reads the capabilities without importing the store module (it decides from `topology` which stores get the "no topology" warning); the factory is imported only when the store is built, and called as `from_settings(config, base)`. `config` is this block, `type` included; `base` is the directory of `freshkey.yaml`, for resolving relative paths. Keep the module that holds the spec light: no vendor SDK imports.
 
+Two optional spec fields: `permissions` (`package.module:function`, called as `function(config, locations) -> Permissions`) gives the grants the store needs on those locations from its settings alone, which is all `freshkey grants` reads (without it, grants lists the store's locations for its own access rules); `throwaway=True` says the store has `create_throwaway` and `delete_throwaway`, which `freshkey selftest` needs.
+
 ```python
 # acme_freshkey/__init__.py
 from freshkey.interfaces import StoreCapabilities

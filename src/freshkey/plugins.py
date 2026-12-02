@@ -112,12 +112,13 @@ class StoreSpec:
     (`package.module:function`, called as `factory(config, base) -> InstalledStore` and imported on first use) and the
     capabilities every store it builds has. The store class reads its `capabilities` from here. An optional
     `permissions` (`package.module:function`, called as `function(config, locations) -> Permissions`) says what the store
-    needs on those locations from its settings alone, so `freshkey grants` need not sign in to it; without it, grants
-    asks the built store."""
+    needs on those locations from its settings alone; `freshkey grants` reads it and never builds a store. `throwaway`
+    says the store makes and deletes throwaway secrets, which `freshkey selftest` needs."""
 
     factory: str
     capabilities: StoreCapabilities
     permissions: str | None = None
+    throwaway: bool = False
 
     def build(self, config: dict, base):
         return imported(self.factory)(config, base)

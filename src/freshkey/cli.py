@@ -24,10 +24,10 @@ freshkey demo-vendor [--port 8765]                   a stand-in vendor key API o
 --config <file> names the installation config; without it, FRESHKEY_CONFIG, else ./freshkey.yaml.
 FRESHKEY_HEADLESS=1 runs freshkey as a scheduled runner: it signs in with the runner's own identity, never prompts, and
 sends its events to the installation's event sink; `window` also sends a message when something needs a person.
---json prints one JSON document on stdout (schema_version 1); on `grants` it is --format json. A credential command
-exits 0 when done or when there is nothing to do, 75 when a gate has not passed yet (`waiting`), 77 when a person must
-approve the step named in `needs_approval` (rerun with --approve <step> only on their yes; an `interactive` step is run
-by the person in a terminal), 1 on failure and 2 on bad arguments.
+--json prints one JSON document on stdout (schema_version 1). A credential command exits 0 when done or when there is
+nothing to do, 75 when a gate has not passed yet (`waiting`), 77 when a person must approve the step named in
+`needs_approval` (rerun with --approve <step> only on their yes; an `interactive` step is run by the person in a
+terminal), 1 on failure and 2 on bad arguments.
 """
 
 import argparse

@@ -40,10 +40,10 @@ freshkey demo-vendor [--port 8765]                   a stand-in vendor key API o
 --config <file> names the installation config; without it, FRESHKEY_CONFIG, else ./freshkey.yaml.
 FRESHKEY_HEADLESS=1 runs freshkey as a scheduled runner: it signs in with the runner's own identity, never prompts, and
 sends its events to the installation's event sink; `window` also sends a message when something needs a person.
---json prints one JSON document on stdout (schema_version 1); on `grants` it is --format json. A credential command
-exits 0 when done or when there is nothing to do, 75 when a gate has not passed yet (`waiting`), 77 when a person must
-approve the step named in `needs_approval` (rerun with --approve <step> only on their yes; an `interactive` step is run
-by the person in a terminal), 1 on failure and 2 on bad arguments.
+--json prints one JSON document on stdout (schema_version 1). A credential command exits 0 when done or when there is
+nothing to do, 75 when a gate has not passed yet (`waiting`), 77 when a person must approve the step named in
+`needs_approval` (rerun with --approve <step> only on their yes; an `interactive` step is run by the person in a
+terminal), 1 on failure and 2 on bad arguments.
 
 positional arguments:
   target                registry credential id, `import`, `window`, `due`, `init`, `check`,
@@ -85,18 +85,17 @@ options:
 ## `freshkey init --help`
 
 ```text
-usage: freshkey init [-h] [--json]
+usage: freshkey init [-h]
 
-`freshkey init [--json]`: writes the local quickstart into the working directory, the installation
-of `examples/env-files`: `freshkey.yaml`, `registry.yaml` with one token at `freshkey demo-
-vendor`, the two `.env` files holding the demo vendor's fixed demo strings (mode 0600) and the
-kill switch file `paused`. `freshkey check --strict` passes on it at once. It refuses, writing
-nothing, when any of those files exists. Offline: it reads no config and reaches no network. Exits
-0 when written and 1 when refused; `--json` prints one document (`schema_version` 1).
+`freshkey init`: writes the local quickstart installation into the working directory:
+`freshkey.yaml`, `registry.yaml` with one token at `freshkey demo-vendor`, the two `.env` files
+holding the demo vendor's fixed demo strings (mode 0600) and the kill switch file `paused`.
+`freshkey check --strict` passes on it at once. It refuses, writing nothing, when any of those
+files exists. Offline: it reads no config and reaches no network. Exits 0 when written and 1 when
+refused.
 
 options:
   -h, --help  show this help message and exit
-  --json      print one JSON document on stdout (schema_version 1)
 ```
 
 ## `freshkey check --help`
@@ -148,29 +147,27 @@ options:
 
 ```text
 usage: freshkey grants [-h] [--config CONFIG] [--registry REGISTRY]
-                       [--format {text,json,aws,gcp,vault,kubernetes}] [--json]
+                       [--format {text,json,aws,gcp,vault,kubernetes}]
 
 `freshkey grants [--config <file>] [--registry <file>] [--format
-text|json|aws|gcp|vault|kubernetes] [--json]`: what the runner identity needs for the window's
-entries, collected from every plugin's `permissions`: each store on the locations the entries read
-and write, each provider, each pickup target, the journal (the shared one when configured), the
-kill switch and the usage source. Each grant names the entries or plugins that need it. `aws`
-prints one IAM policy, `gcp` the permissions by resource and the role bindings, `vault` a policy,
+text|json|aws|gcp|vault|kubernetes]`: what the runner identity needs for the window's entries,
+collected from every plugin's `permissions`: each store on the locations the entries read and
+write, each provider, each pickup target, the journal (the shared one when configured), the kill
+switch and the usage source. Each grant names the entries or plugins that need it. `aws` prints
+one IAM policy, `gcp` the permissions by resource and the role bindings, `vault` a policy,
 `kubernetes` a Role per namespace; `text` lists everything, including what no format renders (a
 store whose plugin names no grants, GitHub token permissions, Postgres privileges, the CLIs the
-host needs). The `vault-kv2`, `kubernetes`, `aws-secrets-manager` and `gcp-secret-manager` stores
-give their grants from their settings, so it needs no login or cluster for them; an Infisical
-store, or a third-party store whose spec names no `permissions`, is built as the operator's login
-does. It reads nothing from any platform and never applies a grant: a person reviews the output
-and applies it. `freshkey doctor` then checks it, but on the store it asks for read and write on
-every registry entry's locations, so it also reports what entries outside the window would need.
+host needs). It takes each store's grants from its plugin spec and its settings, so it signs in to
+no store. It reads nothing from any platform and never applies a grant: a person reviews the
+output and applies it. `freshkey doctor` then checks it, but on the store it asks for read and
+write on every registry entry's locations, so it also reports what entries outside the window
+would need.
 
 options:
   -h, --help            show this help message and exit
   --config CONFIG       the installation config (default: FRESHKEY_CONFIG, else ./freshkey.yaml)
   --registry REGISTRY   default: the installation's paths.registry
   --format {text,json,aws,gcp,vault,kubernetes}
-  --json                the same as --format json
 ```
 
 ## `freshkey selftest --help`

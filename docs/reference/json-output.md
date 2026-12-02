@@ -14,8 +14,6 @@ Every document carries `"schema_version": 1`. A change that removes or renames a
 | `freshkey due` | `date`, `zone`, `count`, `due_soon_days`, `overdue`, `due_soon`, `last_rotation_unknown`. |
 | `freshkey window` | The window result, including `outcomes`, `deploys` and `stopped`. |
 | `freshkey check` | `{"ok": true, "warnings": [...], "credentials": <n>}` or `{"ok": false, "problems": [...]}`. |
-| `freshkey init` | `{"ok": true, "folder": "...", "written": [...], "next": [...], "guide": "<url>"}` or `{"ok": false, "error": "<text>"}` when a file it would write exists. |
-| `freshkey grants --json` | The same document as `--format json`: `entries`, `left_out`, `grants`, `gcp_role_bindings`, `clis`, `stores_without_grants`; `{"error": "<text>"}` when the config or registry cannot be read. |
 | Any error before a report | `{"credential": "<id>", "error": "<text>"}` or `{"error": "<text>"}`. |
 
 In runner mode a run reports to the installation's event sink before it prints. When the sink refuses, the document adds `sink_error` (its text) and the command exits 1, or keeps 75 or 77 when the run itself ended there.

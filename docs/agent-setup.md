@@ -60,7 +60,7 @@ Make the installation folder in the repository the person names (ask in Ask 1 if
 
 Add `.freshkey-state/` to `.gitignore`. Commit the config, the registry, your two notes and `journal.jsonl`; none of them holds a value.
 
-To see the whole lifecycle before touching anything real, copy [../examples/env-files](../examples/env-files/) to a scratch folder and follow its README: it rotates and revokes a token at `freshkey demo-vendor`, a stand-in vendor on 127.0.0.1, in about fifteen minutes.
+To see the whole lifecycle before touching anything real, run `freshkey init` in an empty folder and follow [../examples/env-files](../examples/env-files/): it rotates and revokes a token at `freshkey demo-vendor`, a stand-in vendor on 127.0.0.1, in about fifteen minutes.
 
 ## 3. Discover
 

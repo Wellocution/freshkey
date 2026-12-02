@@ -1,6 +1,6 @@
 # Example installations
 
-One complete, minimal installation per store. Each folder holds a `freshkey.yaml`, a `registry.yaml` with one credential, and a README that says what to replace. Copy a folder into your own repository and edit it; do not assemble an installation from fragments of the docs.
+One complete, minimal installation per store. Each folder holds a `freshkey.yaml`, a `registry.yaml` with one credential, and a README that says what to replace. The env-files installation is the one `freshkey init` writes, so its folder holds only the README. Copy a folder into your own repository and edit it; do not assemble an installation from fragments of the docs.
 
 | Folder | Store | Credential in the example | Journal and kill switch |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ One complete, minimal installation per store. Each folder holds a `freshkey.yaml
 | [kubernetes](kubernetes/) | Kubernetes Secrets | a vendor API token (`http_token`), picked up by a rollout restart | local file, `file` switch |
 | [grants](grants/) | | least-privilege policies for the operator and the runner | |
 
-Every folder passes the offline check as it stands:
+Every other folder passes the offline check as it stands:
 
 ```bash
 cd examples/vault-kv2

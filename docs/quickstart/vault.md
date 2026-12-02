@@ -4,7 +4,7 @@ Rotate one vendor API token kept in Vault, and have a service of yours reload it
 
 You need Python 3.12 or later, a Vault server with a KV v2 mount, a token or AppRole that the policy below allows, and a vendor whose API can create, list and delete keys (the `http_token` provider). Examples use a made-up vendor at `https://api.acme.example` and a service at `https://worker.acme.example`.
 
-To try it without a real Vault, run `vault server -dev`. It serves plain http on `127.0.0.1:8200` with KV v2 mounted at `secret/`, so set `export VAULT_ADDR=http://127.0.0.1:8200` for the `vault` commands below and `address: http://127.0.0.1:8200` in step 3. To try it without a real vendor too, run `freshkey demo-vendor` and use the provider block from the [local quickstart](local-files.md#5-registryyaml).
+To try it without a real Vault, run `vault server -dev`. It serves plain http on `127.0.0.1:8200` with KV v2 mounted at `secret/`, so set `export VAULT_ADDR=http://127.0.0.1:8200` for the `vault` commands below and `address: http://127.0.0.1:8200` in step 3. To try it without a real vendor too, run `freshkey demo-vendor` and use the provider block from the [local quickstart's registry.yaml](../../src/freshkey/quickstart/registry.yaml).
 
 ## 1. Install
 

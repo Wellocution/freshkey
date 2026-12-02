@@ -38,9 +38,7 @@ DEFAULT_WINDOW = {
     "risk_order": ["R3", "R2", "R1", "R0", "unknown"],
 }
 DEFAULT_EVENT_SINK = {"type": "stdout-json"}
-REPOSITORY_URL = "https://github.com/Wellocution/freshkey"
-QUICKSTART_URL = f"{REPOSITORY_URL}/blob/main/docs/quickstart/local-files.md"
-EXAMPLES_URL = f"{REPOSITORY_URL}/tree/main/examples"
+QUICKSTART_URL = "https://github.com/Wellocution/freshkey/blob/main/docs/quickstart/local-files.md"
 _chosen: Path | None = None
 
 
@@ -78,7 +76,7 @@ def settings() -> dict:
     except FileNotFoundError:
         raise RotationError(
             f"no installation config at {path} (from {chosen_by}). To start one here, run `freshkey init` (the local "
-            f"quickstart, {QUICKSTART_URL}) or copy a folder from {EXAMPLES_URL}; for an existing installation, pass "
+            f"quickstart, {QUICKSTART_URL}); for an existing installation, pass "
             f"--config <file>, set {CONFIG_ENV}, or run where its {DEFAULT_CONFIG} is"
         ) from None
     return with_defaults(yaml.safe_load(text))
@@ -216,13 +214,12 @@ def built_store(config: dict) -> InstalledStore:
 
 
 def store_permissions(config: dict) -> Callable[[list[Location]], Permissions] | None:
-    """What the store needs on given locations: from its settings alone when its spec can say, so nothing signs in,
-    else from the built store; None when its plugin names no grants."""
+    """What the store needs on given locations, from its settings alone; None when its spec names no `permissions`."""
     spec = plugins.load(plugins.STORES, config["type"])
-    if getattr(spec, "permissions", None):
-        from_settings = plugins.imported(spec.permissions)
-        return lambda locations: from_settings(config, locations)
-    return getattr(built_store(config), "permissions", None)
+    if spec.permissions is None:
+        return None
+    from_settings = plugins.imported(spec.permissions)
+    return lambda locations: from_settings(config, locations)
 
 
 def secret_store() -> InstalledStore:
