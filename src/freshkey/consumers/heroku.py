@@ -108,6 +108,20 @@ HEROKU_RELEASES = HerokuReleases()
 
 
 def app_status(target, propagated_at: datetime, signals: Signals, drain: bool):
-    return release_status(
-        f"Heroku {target}", signals.heroku_latest_release(target), propagated_at
-    )
+    """Cut over once a release after the write is out and, while draining, no one-off dyno booted before it."""
+    label = f"Heroku {target}"
+    release = signals.heroku_latest_release(target)
+    status, why = release_status(label, release, propagated_at)
+    if status is not Cutover.CUT_OVER or not drain:
+        return status, why
+    stale = [
+        f"{name} up since {booted.isoformat()}"
+        for name, booted in signals.heroku_one_offs(target)
+        if booted <= release.created_at
+    ]
+    if stale:
+        return (
+            Cutover.PENDING,
+            f"{label}: one-off dynos booted before release {release.created_at.isoformat()}: " + "; ".join(stale),
+        )
+    return status, why

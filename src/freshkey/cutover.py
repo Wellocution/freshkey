@@ -386,6 +386,29 @@ class Signals:
         released = response.json().get("released_at")
         return Deploy("succeeded", parse_time(released)) if released else None
 
+    def heroku_one_offs(self, app: str) -> list[tuple[str, datetime]]:
+        """The app's dynos of a process type outside its formation (one-off and Heroku Scheduler dynos), with when each
+        booted. A release restarts formation dynos only; a one-off keeps the config it booted with until it exits."""
+        token = resolved_value(self._infisical, Location.parse(deploy_signal("heroku_token")))
+        headers = {
+            "Authorization": f"Bearer {token.reveal()}",
+            "Accept": "application/vnd.heroku+json; version=3",
+        }
+
+        def listing(path: str) -> list[dict]:
+            response = self._get(f"{HEROKU_API}{path}", headers=headers)
+            # 206 is a partial page: refuse rather than judge an incomplete list.
+            if response.status_code != 200:
+                raise RotationError(f"Heroku GET {path} returned {response.status_code}")
+            return response.json()
+
+        formation = {item["type"] for item in listing(f"/apps/{app}/formation")}
+        return [
+            (dyno["name"], parse_time(dyno["created_at"]))
+            for dyno in listing(f"/apps/{app}/dynos")
+            if dyno["type"] not in formation
+        ]
+
     def modal_latest_deploy(self, app: str) -> datetime | None:
         environment, separator, name = app.partition("/")
         if not separator:

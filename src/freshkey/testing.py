@@ -218,6 +218,7 @@ class FakeSignals:
         self.render = {}
         self.render_names = {}
         self.heroku = {}
+        self.heroku_dynos = {}
         self.modal = {}
         self.workflows = {}
         self.cloud_run = {}
@@ -246,6 +247,9 @@ class FakeSignals:
 
     def heroku_latest_release(self, app):
         return self._get(self.heroku, app)
+
+    def heroku_one_offs(self, app):
+        return self._get(self.heroku_dynos, app) if app in self.heroku_dynos else []
 
     def pickup_status(self, target, since, drain=True):
         return cutover.Cutover.UNKNOWN, "no test pickup receipt"
