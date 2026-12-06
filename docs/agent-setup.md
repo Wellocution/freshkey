@@ -411,6 +411,7 @@ Assemble one document for everything the first batch needs. Sources, in this ord
 2. The connector record of each plugin in `freshkey.yaml` (store, journal, kill switch, sink) and of each pickup kind in the registry: its "Minimum permissions" section is a policy a person can paste ([connectors/README.md](connectors/README.md)).
 3. The provider's permissions: the "Permissions" section of the store's quickstart for `aws_iam_access_key` and `gcp_sa_key`; for `http_token`, the vendor's own scope for a token that may create, list and delete keys.
 4. [../examples/grants/](../examples/grants/): complete AWS policies and a GCP role list for an operator and a runner, built from those records, to adapt.
+5. [runner-credentials.md](runner-credentials.md): every credential the installation itself needs, per tool: the runner's identity, the tokens it reads from the store, and the bootstrap secrets the host provides.
 
 Keep two identities apart:
 
@@ -427,6 +428,7 @@ Please apply the following and reply "applied". I have not created or changed an
 ## Resources to create
 - <journal bucket with versioning on | table>, <kill switch parameter or object holding the text false>
 - Vendor management token for <vendor>: scope <create, list, delete keys only>. Store it at `<location>` yourself; do not send it to me.
+- <Each other token the installation reads (deploy signal, pickup, usage source, alert), from runner-credentials.md>: scope <...>. Store it at `<location>` yourself.
 - The current <KEY> is already at `<location>`: <yes | please put it there>.
 
 ## Operator identity: <who>
@@ -786,6 +788,6 @@ Report against this list, with the evidence for each line. Anything unticked is 
 - [ ] A person other than you can pause and resume, and has done it once.
 - [ ] One credential has been rotated and revoked by the window, unattended, over two full cycles.
 - [ ] Every secret found in discovery is in the registry, including those that cannot rotate yet (`manual`, `eliminate`, `never`), or is listed in `discovery.md` as out of scope with the person's agreement.
-- [ ] Every credential the installation itself uses is in the registry too, usually `manual` so `freshkey due` reminds a person: each provider's `management_token`, a pickup's GitHub token, the alert webhook or bot token, a `postgres_ab` admin URI, and the `deploy_signals` tokens. An expired one stops its pickups and revokes.
+- [ ] Every credential the installation itself uses ([runner-credentials.md](runner-credentials.md)) is in the registry too, usually `manual` so `freshkey due` reminds a person: each provider's `management_token`, a pickup's GitHub token, the alert webhook or bot token, a `postgres_ab` admin URI, and the `deploy_signals` tokens. An expired one stops its pickups and revokes.
 - [ ] The person has the "when the window pauses itself" steps and the names of who may approve revokes.
 - [ ] No administrator credential was given to you, and none of your sessions printed a value.
