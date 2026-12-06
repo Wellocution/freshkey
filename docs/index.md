@@ -14,6 +14,7 @@
 ## Run it safely
 
 - [threat-model.md](threat-model.md): what freshkey guarantees, what it cannot protect, and what you must do.
+- [runner-credentials.md](runner-credentials.md): the credentials freshkey itself needs, per tool, and how each is stored and rotated.
 - [agents.md](agents.md): setting up and driving freshkey with a coding agent, with approvals kept by a person.
 - [../deploy/README.md](../deploy/README.md): running the window on a schedule (cron, GitHub Actions, a Kubernetes CronJob, EC2, a container).
 - [in-production.md](in-production.md): how the maintainers run freshkey in production, unattended since 2026-10-25: scale, schedule and sizing, soaks, rollout, alerts and the rules they follow.
