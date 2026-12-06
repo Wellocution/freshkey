@@ -2,7 +2,7 @@
 
 Tier: documented. Entry points: `freshkey.destinations` `heroku`; `freshkey.signals` `heroku`. Extra: none. Code: `src/freshkey/consumers/heroku.py`, `src/freshkey/cutover.py` (`Signals.heroku_latest_release`).
 
-A Heroku app that receives secrets through a store sync. A config var change is itself a release [4], so the sync's write is the deploy. When the sync does not run on its own (auto-sync off), freshkey triggers that sync through the store and then waits for a release newer than the trigger. The `heroku` signal says an app is cut over once its latest release is later than the store write. The one rule: each app must have exactly one sync, so one trigger makes one release.
+A Heroku app that receives secrets through a store sync. A config var change is itself a release [4], so the sync's write is the deploy. When the sync does not run on its own (auto-sync off), freshkey triggers that sync through the store and then waits for a release newer than the trigger. The `heroku` signal says an app is cut over once its latest release is later than the store write and, when the revoke is judged, no one-off dyno (a Heroku Scheduler job or a `heroku run` process) that booted before that release is still running. A release restarts the app's formation dynos; a one-off keeps the config it booted with until it exits [5], so revoking under it breaks it. List a `heroku` signal for every app that runs Scheduler jobs or one-offs, beside its sync, so the revoke waits for them. The one rule: each app must have exactly one sync, so one trigger makes one release.
 
 ## Settings
 
@@ -47,14 +47,16 @@ The `paths.step_targets` file may list `manual_heroku_syncs`, the syncs triggere
 | Call | Fields read | Behavior relied on | Source |
 | --- | --- | --- | --- |
 | `GET https://api.heroku.com/apps/{app}` with `Authorization: Bearer {token}`, `Accept: application/vnd.heroku+json; version=3` | `released_at` | `released_at` is documented only as "when app was released" and may be null; that only a successful release moves it is not documented. [Unverified] The `read` scope reads apps. Requests need the version 3 `Accept` header and a Bearer token. Any status but 200 fails. 30 s timeout; retried up to four times on 5xx, 429 (Heroku's rate-limit answer) and connection failures. | [1], [2], [3] |
+| `GET https://api.heroku.com/apps/{app}/formation`, same headers (signal only, when the revoke is judged) | `type` | Lists the app's process types; a dyno whose type is not among them is a one-off. Any status but 200 fails. Same timeout and retries. | [2], [5] |
+| `GET https://api.heroku.com/apps/{app}/dynos`, same headers (signal only, when the revoke is judged) | `name`, `type`, `created_at` | `created_at` is when the dyno booted. A 206 (a partial page) or any other status but 200 fails rather than judge an incomplete list. Same timeout and retries. | [2], [5] |
 
 The destination also triggers the sync through the store (`trigger_sync`) and reads sync records (`destination`, `destination_config.appName`, `auto_sync_enabled`, `name`). Those calls belong to the store's record. A trigger that failed before it was sent, or with a 429, is raised; one that timed out or got a 5xx may have applied, so the code goes on to read the sync.
 
 ## Minimum permissions
 
 ```text
-Heroku OAuth authorization with the `read` scope, which reads apps but not config
-vars [3], for an account that can see each app. The code makes no Heroku write call.
+Heroku OAuth authorization with the `read` scope, which reads apps, their formation and
+dynos but not config vars [3], for an account that can see each app. The code makes no Heroku write call.
 Store identity: read on the deploy_signals.heroku_token location, and the store
 permission to trigger the app's sync.
 ```
@@ -72,3 +74,4 @@ permission to trigger the app's sync.
 2. Heroku, [Platform API Reference](https://devcenter.heroku.com/articles/platform-api-reference) (Accept header, Bearer auth, rate limits and 429), read 2026-11-13.
 3. Heroku, [OAuth](https://devcenter.heroku.com/articles/oauth) (scopes), read 2026-11-13.
 4. Heroku, [Releases](https://devcenter.heroku.com/articles/releases) (config var changes create a release), read 2026-11-13.
+5. Heroku, [One-Off Dynos](https://devcenter.heroku.com/articles/one-off-dynos) and [Heroku Scheduler](https://devcenter.heroku.com/articles/scheduler) (Scheduler jobs run as one-off dynos), and the Platform API's dyno and formation lists, read 2026-12-06.

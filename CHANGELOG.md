@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## Unreleased
+
+- The `heroku` signal now also holds a revoke while a one-off dyno (a Heroku Scheduler job or a `heroku run` process) that booted before the app's release after the write is still running: a release restarts formation dynos only, and a one-off keeps the config it booted with. It reads the app's formation and dynos with the same `read`-scoped token. List a `heroku` signal beside the sync for every app that runs Scheduler jobs or one-offs. Steps other than the revoke are not held.
+
 ## 0.3.2
 
 - `freshkey init` writes the local quickstart installation (config, registry, two `.env` files and the kill switch file) into the working directory, so `freshkey check --strict` passes at once; it refuses, writing nothing, when any of those files exists. Its config and registry move from `examples/env-files` into the package.
