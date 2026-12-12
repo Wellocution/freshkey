@@ -175,6 +175,11 @@ class OpenAIProjectKey(Provider):
             self.delete(old)
         elif response.status_code != 404:
             raise RotationError(f"read old project key returned {response.status_code}")
+        elif old.get("service_account_id") and any(
+            account["id"] == old["service_account_id"] and str(account.get("name", "")).startswith(self.account_prefix())
+            for account in self.list_resource(old["project_id"], "service_accounts")
+        ):
+            self.delete_account(old["project_id"], old["service_account_id"])
         status = self.settle(lambda: self.probe(prior), lambda s: s == 401).status_code
         if status != 401:
             raise RotationError(f"old project key still returns {status} after delete")

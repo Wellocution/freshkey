@@ -658,10 +658,11 @@ def rotated_set(credential: Credential, pending: dict) -> set[Location]:
 
 
 def pinned_values(
-    ctx: Context, pending: dict
+    ctx: Context, credential: Credential, pending: dict
 ) -> tuple[dict[Location, Secret], list[str]]:
-    """Each location's value before this propagate, by the version it pinned; raises when a pin no longer holds. An
-    unversioned store has no old value to give: its pin only refuses a location serving the old value again."""
+    """Each location's value before this propagate, by the version it pinned; raises when a pin no longer holds or
+    names a location outside the entry. An unversioned store has no old value to give: its pin only refuses a location
+    serving the old value again."""
     values: dict[Location, Secret] = {}
     pins = []
     written = pending.get("new_versions")
@@ -669,6 +670,10 @@ def pinned_values(
         if written is not None and location_text not in written:
             continue
         location = Location.parse(location_text)
+        if location not in credential.locations:
+            raise RotationError(
+                f"{credential.id}: the journaled propagate pins {location}, which is not one of the entry's locations"
+            )
         prior = PriorVersion(**recorded)
         if not versioned(ctx, location):
             fingerprint_pin(prior, ctx.store.get_secret(location))
@@ -706,7 +711,7 @@ def rollback_values(
         )
     if not all(versioned(ctx, Location.parse(loc)) for loc in pending["prior"]):
         raise ForwardOnly("store keeps no version history")
-    values, _ = pinned_values(ctx, pending)
+    values, _ = pinned_values(ctx, credential, pending)
     provider.require_one_value(values)
     return values
 
@@ -924,7 +929,9 @@ def evaluate_revoke(
     pins = []
     retirement_allowed = False
     try:
-        prior_values, pins = pinned_values(ctx, pending)
+        prior_values, pins = pinned_values(ctx, credential, pending)
+        if provider.revoke_needs_old_value and not prior_values:
+            raise RotationError(f"{credential.id}: the journaled propagate pins no old value to revoke")
         provider.require_one_value(prior_values)
         retirement = provider.revoke_gate(pending["old"], prior_values)
         retirement_allowed = retirement.allowed
