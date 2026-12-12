@@ -146,7 +146,7 @@ If a run fails after a write, we recover it from the shared journal within a day
 
 ## Alerts and blocked revokes
 
-Alerts are quiet by design. A clean window posts nothing. The sink receives only what needs a person, one line each, and a stuck unit is posted once, then again only when its status or reason changes.
+Alerts are quiet by design. A clean window posts nothing. The sink receives only what needs a person, one line each, and a stuck unit is posted once, then again only when its status or reason changes. Two states are posted again every day they last, because each one means rotation is not doing its job: a stop or a set kill switch (the run that posts it again exits 1), and a revoke held because the old value is still used after its soak.
 
 Three layers, each covering the one before:
 
@@ -165,9 +165,10 @@ How we handle a blocked revoke:
 1. **First report: do nothing.** A gate refused (soak, usage or cutover), nothing was revoked, and a later pass retries.
 2. **It repeats: fix the reader, not the gate.** `freshkey <id> --status --json` names the consumer that is `PENDING` or `UNKNOWN`. Redeploy or restart that reader, or repair the signal that cannot be read. Never shorten the soak or remove the consumer to make the gate pass ([agent-setup.md](agent-setup.md#1-what-you-are-setting-up-and-the-rules), rule 7).
 3. **Usage says "in use" but every listed consumer has cut over.** The revoke goes ahead and breaks the remaining reader on purpose, and the summary names it. The fix is to make that reader fetch from the store, not to keep the old value alive ([threat-model.md](threat-model.md#readers-you-did-not-list)).
-4. **The window paused itself.** Find the cause before writing `false` to the kill switch. For a write that stopped half-way, stop the schedule, settle it with `--resolve-incomplete`, then resume ([concepts.md](concepts.md#kill-switch)).
+4. **The old value is still in use after the soak.** The usage gate holds the revoke, and the alert repeats daily with the hold's age and the last use the vendor reports. Either a reader you have not moved is still on the old value, or someone holding a copy (possibly a stolen one) is using it, and a caller using it once per soak can hold the revoke indefinitely. Find the caller in the vendor's own logs. If it is not one of yours, revoke by hand at the vendor and treat the value as leaked; the gate does not decide that for you, because a real reader may still be on it.
+5. **The window paused itself.** Find the cause before writing `false` to the kill switch. For a write that stopped half-way, stop the schedule, settle it with `--resolve-incomplete`, then resume ([concepts.md](concepts.md#kill-switch)).
 
-When several units stop in one window and every reason names the same platform (failed builds on a hosting platform, 5xx answers from the code host it builds from), check that platform's status page. If it shows an outage and the window did not pause itself, do nothing: a unit that rolled back left every reader on a value that still works, and it rotates again on the next rotation day. Read that window's summary, because a repeat with an unchanged reason is not posted again. A unit the summary says was not rolled back gets a look now: its old value may already be dead.
+When several units stop in one window and every reason names the same platform (failed builds on a hosting platform, 5xx answers from the code host it builds from), check that platform's status page. If it shows an outage and the window did not pause itself, do nothing: a unit that rolled back left every reader on a value that still works, and it rotates again on the next rotation day. Read that window's summary, because a unit's repeat with an unchanged reason is not posted again. A unit the summary says was not rolled back gets a look now: its old value may already be dead.
 
 We never turn the schedule off to make an alert stop, and never leave a retirement parked: an old value that is not revoked is the thing rotation exists to remove.
 

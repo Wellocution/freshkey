@@ -161,7 +161,7 @@ A remote journal lets another machine recover a run this one started. Records ho
 
 The kill switch is one value outside freshkey (a file, an SSM parameter, an S3 or GCS object, a GitHub variable, an environment variable). Only the text `false` lets the window run. Anything else, or a failed read, stops it.
 
-`freshkey window` reads it before every unit and again before every write and revoke (a reading is reused for up to 30 seconds otherwise). The window sets it itself after a half-written write, after a failed health check that a rollback did not fix, or after a failed forward-only retry. A person clears it by writing `false`.
+`freshkey window` reads it before every unit and again before every write and revoke (a reading is reused for up to 30 seconds otherwise). The window sets it itself after a half-written write, after a failed health check that a rollback did not fix, or after a failed forward-only retry. A person clears it by writing `false`. While it stays set, the window and the hourly retirement pass each post the stop again once a day, naming how long rotation has not run and what first stopped it, and exit 1 on that run.
 
 Single-credential commands (`freshkey <id> --execute` and the rest) do not read the kill switch. A person running them is the control.
 

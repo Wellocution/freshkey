@@ -695,7 +695,7 @@ Pull request <link>, merged and deployed with the switch at `true`: <recipe> run
 From then on the window rotates and revokes these without asking. A revoke still needs the soak, every listed reader cut over and the usage evidence.
 
 ## When the window pauses itself
-It sets the kill switch to `true` and sends "Secret rotation needs a person" when a write stops half-way, a health check fails after a rollback, or a forward-only retry fails. Nothing rotates again until someone writes `false`.
+It sets the kill switch to `true` and sends "Secret rotation needs a person" when a write stops half-way, a health check fails after a rollback, or a forward-only retry fails. Nothing rotates again until someone writes `false`. While the switch stays set, the window posts the stop again once a day, with how long rotation has not run and what first stopped it, and that day's run exits 1, so the scheduler's failure alert fires too.
 1. Read the message and the job's log; `freshkey <id> --status --json` shows where the named credential stands.
 2. The old key is still valid unless the message says a revoke ran.
 3. Fix the cause, or ask me to look (read-only).

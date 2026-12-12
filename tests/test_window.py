@@ -1185,6 +1185,48 @@ def test_a_stuck_state_seen_clear_by_one_run_kind_is_posted_again_when_it_return
     window.report(sink, stuck, "hourly")
     assert ["`prod-r1` error: boom" in text for text in sink.posted] == [True, True, True]
 
+
+def test_a_stop_and_a_revoke_held_by_use_are_posted_again_each_day_they_stay_open(state_dir, monkeypatch):
+    class Sink:
+        def __init__(self):
+            self.posted = []
+
+        def summary(self, text):
+            self.posted.append(text)
+
+    clock = [datetime(2026, 11, 13, 6, tzinfo=timezone.utc)]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock[0]
+
+    monkeypatch.setattr(window, "datetime", Clock)
+    held = window.Outcome(
+        "prod-r1",
+        "prod",
+        "blocked",
+        ["revoke"],
+        "usage: old credential is still in use; a consumer was missed",
+        usage_held={
+            "since": "2026-11-12T06:00:00+00:00",
+            "evidence": ["acme-key-1: last used 2026-11-13T05:10:00Z (sts, us-east-1)"],
+        },
+    )
+    tripped = alert_result([held], stopped="prod health check failed after the revoke", paused=True)
+    paused = alert_result([held], stopped="kill switch acme-switch is set")
+    sink = Sink()
+    posts = []
+    for result, hours in [(tripped, 0), (paused, 1), (paused, 1), (paused, 24)]:
+        clock[0] += timedelta(hours=hours)
+        posted = window.report(sink, result)
+        posts.append((posted is not None, window.all_reported(posted, result)))
+    assert posts == [(True, False), (True, False), (False, True), (True, False)]
+    assert "window stopped: kill switch acme-switch is set; rotation not running for 1d02h, first stopped by: " \
+        "prod health check failed after the revoke" in sink.posted[-1]
+    assert "`prod-r1` revoke held by use for 2d02h, last use: acme-key-1: last used 2026-11-13T05:10:00Z; " \
+        "a reader still on the old value, or a stolen copy, keeps it alive" in sink.posted[-1]
+
 @pytest.fixture
 def ssm_switch(monkeypatch):
     """The SSM switch itself, its `aws` call faked by each test, in place of the in-memory one every test gets."""

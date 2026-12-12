@@ -368,9 +368,9 @@ def footer() -> str | None:
 
 def run(reg) -> tuple[int, dict | None]:
     """One pass and its result (None when busy or with nothing enrolled); the code is 0 when the pass is clean, busy, or
-    its only failures were already posted. A stuck unit or a set kill switch is posted, and fails the pass, once: every
-    hour's failure notice would repeat it (`window.report`). A set switch already reported ends the pass before any
-    store session."""
+    its only failures were already posted. A stuck unit is posted, and fails the pass, once: every hour's failure
+    notice would repeat it (`window.report`). A set kill switch is posted and fails the pass again once a day while it
+    stays set; a set switch already reported that day ends the pass before any store session."""
     try:
         with window_lock(None):
             return _run(reg)

@@ -387,7 +387,7 @@ def run_window(args: argparse.Namespace, out, client, ctx, reg) -> int:
     )
     # A stop at the deadline is the next window's recovery, not a failure.
     stopped = result["stopped"] and not result.get("at_deadline")
-    # A stuck state an earlier run already posted fails no later run: a failure notice would repeat it.
+    # A stuck state an earlier run already posted fails no later run, except the day a stop is posted again.
     reported = bool(posted) and window.all_reported(posted[0], result)
     return 1 if sink_error or ((stopped or failed) and not reported) else 0
 

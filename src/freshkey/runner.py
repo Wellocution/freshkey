@@ -925,6 +925,11 @@ def evaluate_revoke(
     }
     if usage_decision.allowed and reading.signal is Usage.IN_USE:
         report["non_standard_reader"] = reading.evidence
+    if usage_decision.held_by_use:
+        report["gate"]["usage_held"] = {
+            "since": (propagated_at + soak).isoformat(),
+            "evidence": reading.evidence,
+        }
     prior_values: dict[Location, Secret] = {}
     pins = []
     retirement_allowed = False
