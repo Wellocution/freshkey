@@ -194,3 +194,17 @@ def test_infisical_reads_retry_5xx_and_writes_do_not(monkeypatch, transient_wait
     assert c._request("POST", "/api/v2/folders", json={}).status_code == 503
     assert methods == ["GET", "GET", "POST"]
     assert transient_waits == [5]
+
+
+def test_infisical_runner_429_waits_are_capped_and_garbage_falls_back(monkeypatch):
+    monkeypatch.setenv("FRESHKEY_HEADLESS", "1")
+    headers = ["999999", "soon", "Wed, 21 Oct 2099 07:28:00 GMT", "3"]
+    waits = []
+    monkeypatch.setattr("freshkey.stores.infisical.time.sleep", waits.append)
+
+    def handler(request):
+        return httpx.Response(429, headers={"Retry-After": headers.pop(0)}) if headers else httpx.Response(200)
+
+    http = httpx.Client(base_url="https://infisical.test", transport=httpx.MockTransport(handler))
+    assert InfisicalClient(Secret("token"), http=http)._send("GET", "/api/v1/x").status_code == 200
+    assert waits == [60, 2, 60, 3]

@@ -61,6 +61,16 @@ def test_a_pass_skips_while_the_lock_is_held_and_a_window_waits_for_it(world, mo
         pass
 
 
+def test_the_lock_creates_the_state_directory_private_under_any_umask(state_dir):
+    previous = os.umask(0)
+    try:
+        with retirement.window_lock(None):
+            pass
+    finally:
+        os.umask(previous)
+    assert state_dir.stat().st_mode & 0o777 == 0o700
+
+
 def test_retire_needs_execute():
     with pytest.raises(SystemExit):
         cli.main(["window", "--retire"])

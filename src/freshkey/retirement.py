@@ -33,7 +33,7 @@ def window_lock(wait: timedelta | None):
     """One window or retirement pass at a time per state directory. `wait` None fails at once with `Busy`; a
     window waits out a running pass (`WINDOW_LOCK_WAIT`), since a pass's pickups end well within that."""
     path = lock_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
     try:
         deadline = None if wait is None else time.monotonic() + wait.total_seconds()

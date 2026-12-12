@@ -14,7 +14,7 @@ These guides are written so that a person or a coding agent with only the docs, 
 | Event sink | [event-sink.md](event-sink.md) | `freshkey.sinks` | none yet |
 | Usage source | [usage-source.md](usage-source.md) | `freshkey.usage_sources` | none yet |
 
-Deploy signals (`freshkey.signals`) and sync destinations (`freshkey.destinations`) are also groups; their protocols are `DeploySignal` and `SyncDestination` in `interfaces.py`. They have no guide yet.
+Deploy signals (`freshkey.signals`) and sync destinations (`freshkey.destinations`) are also groups; their protocols are `DeploySignal` and `SyncDestination` in `interfaces.py`. They have no guide yet. The Infisical store's request pacing (`freshkey.pacing`) is one more; its setting is described in [the Infisical record](../connectors/infisical.md#settings).
 
 ## The steps, in order
 

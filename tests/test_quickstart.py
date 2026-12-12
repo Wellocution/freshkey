@@ -23,3 +23,10 @@ def test_selftest_on_a_store_that_cannot_make_throwaway_secrets_is_a_usage_error
     capsys.readouterr()
     assert cli.main(["selftest", "--store", "env-files", "--yes", "--config", str(tmp_path / "freshkey.yaml"), "--json"]) == 2
     assert "not supported for store env-files" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_init_refuses_a_dangling_symlink_and_writes_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "paused").symlink_to(tmp_path / "elsewhere")
+    assert cli.main(["init"]) == 1
+    assert not (tmp_path / "elsewhere").exists() and not (tmp_path / "freshkey.yaml").exists()

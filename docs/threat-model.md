@@ -54,7 +54,7 @@ What you do: make the agent harness's permission prompts the gate (ask before ev
 
 ### Plugins run code
 
-A plugin is any installed package that registers an entry point in a `freshkey.*` group. It runs with the runner's identity and sees the values it handles. freshkey refuses one name registered twice with different objects, but it cannot tell a good package from a bad one. The Infisical store's `pacing: module:callable` setting in `freshkey.yaml` also imports and runs the named code, so whoever edits that file chooses code the runner runs.
+A plugin is any installed package that registers an entry point in a `freshkey.*` group. It runs with the runner's identity and sees the values it handles. freshkey refuses one name registered twice with different objects, but it cannot tell a good package from a bad one. The Infisical store's `pacing` setting names a `freshkey.pacing` entry point, so `freshkey.yaml` picks among installed plugins and never names a module to import.
 
 What you do: install freshkey in its own environment (`uv tool install`, `pipx`, a container image), with a lockfile, and only the plugin packages you chose.
 

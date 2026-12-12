@@ -34,7 +34,9 @@ def plugin_problems(config: dict) -> list[str]:
     """Each plugin the config names must be registered with its extra installed, from metadata alone, a store with
     topology must have the reach map settings, and the timezone must be an IANA one: a live window reads them only
     when it reaches them, some after a rotation wrote."""
-    named = [(plugins.STORES, store["type"]) for store in installation.store_settings()[0].values()]
+    stores = installation.store_settings()[0].values()
+    named = [(plugins.STORES, store["type"]) for store in stores]
+    named += [(plugins.PACING, store["pacing"]) for store in stores if store.get("pacing")]
     named += [
         (group, config[key]["type"])
         for group, key in ((plugins.SINKS, "event_sink"), (plugins.KILL_SWITCHES, "kill_switch"), (plugins.USAGE_SOURCES, "usage_source"))

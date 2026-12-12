@@ -8,7 +8,7 @@ import pytest
 
 from freshkey import runner
 from freshkey.model import Location
-from freshkey.providers import build, http_token_blocker
+from freshkey.providers import build, http_token, http_token_blocker
 from freshkey.providers.base import Context
 from freshkey.secret import RotationError, Secret
 
@@ -169,6 +169,12 @@ def test_a_malformed_engine_block_is_a_registry_error(setup, engine, problem):
     assert problem in http_token_blocker(cred)
     with pytest.raises(RotationError, match="http_token"):
         build(cred, ctx)
+
+
+@pytest.mark.parametrize("dots", [".", ".."])
+def test_a_dot_segment_is_never_a_key_id(dots):
+    with pytest.raises(RotationError, match="not a plain id"):
+        http_token.key_id(dots)
 
 
 def test_a_mint_echoing_the_current_id_deletes_nothing(setup):

@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor 
 
 ## Unreleased
 
+- The Infisical store's `pacing` setting now names a `freshkey.pacing` entry point instead of a `module:callable` that freshkey imported, so editing `freshkey.yaml` can no longer import and run arbitrary code. To move: register the callable in your package (`[project.entry-points."freshkey.pacing"]` `my-pacing = "my_pacing:request_slot"`), reinstall it so the entry point is written, and set `pacing: my-pacing`. `freshkey check` refuses an unregistered name.
+- `ssh_authorized_key` refuses a `login_user`, `document`, `provider.instance` or `provider.address` that starts with `-` or holds whitespace or control characters (a registry error for the last two), and passes `--` before the ssh destination, so no config value is read as an ssh or aws option.
+- `http_token` refuses `.` and `..` as vendor key ids, which would have moved a revoke's DELETE to another path.
+- An Infisical 429's `Retry-After` wait is capped at 60 seconds, and an unparseable header waits the default backoff instead of failing.
+- `freshkey init` refuses, writing nothing, when a target or one of its folders is a symlink, dangling or not, and creates each file exclusively.
+- The state directory the window lock creates is mode 0700 whatever the umask.
 - The `heroku` signal now also holds a revoke while a one-off dyno (a Heroku Scheduler job or a `heroku run` process) that booted before the app's release after the write is still running: a release restarts formation dynos only, and a one-off keeps the config it booted with. It reads the app's formation and dynos with the same `read`-scoped token. List a `heroku` signal beside the sync for every app that runs Scheduler jobs or one-offs. Steps other than the revoke are not held.
 
 ## 0.3.3

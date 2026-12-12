@@ -15,6 +15,7 @@ groups register.
 | `freshkey.kill_switches` | a kill switch `type` | `from_settings(config) -> KillSwitch` |
 | `freshkey.sinks` | an event sink `type` | `from_settings(store, config) -> EventSink` |
 | `freshkey.usage_sources` | a usage source `type` | `from_settings(store, config, tables) -> UsageSource` |
+| `freshkey.pacing` | the Infisical store's `pacing` | a `request_slot(runner)` context manager |
 """
 
 from collections.abc import Callable
@@ -36,6 +37,7 @@ JOURNALS = "freshkey.journals"
 KILL_SWITCHES = "freshkey.kill_switches"
 SINKS = "freshkey.sinks"
 USAGE_SOURCES = "freshkey.usage_sources"
+PACING = "freshkey.pacing"
 
 
 @cache

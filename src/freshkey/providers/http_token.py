@@ -32,7 +32,7 @@ from ..store import resolved_value
 from . import http_token_blocker
 from .base import Minted, Provider
 
-KEY_ID = re.compile(r"[A-Za-z0-9._:-]{1,200}")
+KEY_ID = re.compile(r"(?!\.\.?$)[A-Za-z0-9._:-]{1,200}")
 
 
 def dig(document, path: str):

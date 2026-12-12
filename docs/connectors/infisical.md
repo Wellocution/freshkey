@@ -11,14 +11,14 @@ secret_store:
   type: infisical
   host: https://infisical.acme.example
   project: 00000000-0000-0000-0000-000000000000
-  pacing: acme_pacing:request_slot
+  pacing: acme-pacing
 ```
 
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `host` | yes | The Infisical base URL. |
 | `project` | yes | The project id. |
-| `pacing` | no | `module:callable`, a `request_slot(runner)` context manager that spaces operator requests across processes and yields a `cooldown(retry_after, fallback_s)` for a 429. |
+| `pacing` | no | The name of a `freshkey.pacing` entry point (`acme-pacing = "acme_pacing:request_slot"` in your package's `[project.entry-points."freshkey.pacing"]`): a `request_slot(runner)` context manager that spaces operator requests across processes and yields a `cooldown(retry_after, fallback_s)` for a 429. |
 
 The installation's `environments` must be the project's environment slugs. One Infisical store per installation.
 
