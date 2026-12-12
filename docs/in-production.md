@@ -87,7 +87,7 @@ Each kind has connectors to choose from in [connectors/README.md](connectors/REA
 | `deploy_checks.deploy_timeout_s` | 1200 | 300 | How long the window waits for a sync destination's deploy to go live. A deploy still building at the timeout counts as failed, so set it above the slowest deploy. |
 | `deploy_checks.sync_timeout_s`, `health_timeout_s` | 300 each | 300 each | How long it waits for a sync to succeed, and for a health URL to answer after a deploy. Every timeout also ends at the window's stop. |
 | Scheduler hard timeout | 5 hours | the ec2 and cron recipes ship 110 minutes over a 60 minute budget | The budget, plus the 45 minutes a window may wait for the lock (next row), plus a margin. |
-| Retirement pass | hourly at 20 past | `freshkey window --retire --execute`, scheduled hourly by the ec2 and cron recipes | It revokes rotations whose soak has ended, and clears or trims `dual_key` entries, so a revoke does not wait for the next window. It shares one lock with the window: a busy pass skips and tries again the next hour, and a window waits for a running pass. |
+| Retirement pass | hourly | `freshkey window --retire --execute`, scheduled hourly by the ec2 and cron recipes | It revokes rotations whose soak has ended, and clears or trims `dual_key` entries, so a revoke does not wait for the next window. It shares one lock with the window: a busy pass skips and tries again the next hour, and a window waits for a running pass. |
 
 Every key is in [reference/config.md](reference/config.md#window). Size the scheduler timeout and the budget as a pair, as [deploy/README.md](../deploy/README.md#sizing-the-timeout) says.
 
