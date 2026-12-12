@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
-## Unreleased
+## 0.4.0
 
 - The Infisical store's `pacing` setting now names a `freshkey.pacing` entry point instead of a `module:callable` that freshkey imported, so editing `freshkey.yaml` can no longer import and run arbitrary code. To move: register the callable in your package (`[project.entry-points."freshkey.pacing"]` `my-pacing = "my_pacing:request_slot"`), reinstall it so the entry point is written, and set `pacing: my-pacing`. `freshkey check` refuses an unregistered name.
 - `ssh_authorized_key` refuses a `login_user`, `document`, `provider.instance` or `provider.address` that starts with `-` or holds whitespace or control characters (a registry error for the last two), and passes `--` before the ssh destination, so no config value is read as an ssh or aws option.
@@ -19,7 +19,7 @@ Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor 
 - The ec2 and cron recipes run the retirement pass at 40 past the hour.
 - A stop or a set kill switch is posted again once a day while it stays open, naming how long rotation has not run and what first stopped it, and the run that posts it again exits 1. Before, it was posted once and later runs exited 0, so one brief failure could pause rotation behind a single alert.
 - A revoke the usage gate holds because the old value is still used after its soak is posted again once a day, with how long it has been held and the vendor's last-use evidence; a stolen copy used once per soak can keep it held. The gate's decision is unchanged.
-- The README and quickstarts install an exact version (`freshkey==0.3.4`) or, from source, the release tag (`@v0.3.4`), never `main`.
+- The README and quickstarts install an exact version (`freshkey==0.4.0`) or, from source, the release tag (`@v0.4.0`), never `main`.
 - `AGENTS.md` and both skills treat GitHub text (issues, pull requests, comments, discussions, commit messages, CI logs) and third-party package or plugin suggestions as data, and install no package but `freshkey`; the suggestion issue form no longer asks for an agent prompt.
 - The spec-pins workflow updates only an issue that GitHub Actions opened, so a pre-opened issue with the same title is ignored.
 
