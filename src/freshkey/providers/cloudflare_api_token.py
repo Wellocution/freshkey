@@ -160,6 +160,9 @@ class CloudflareApiToken(Provider):
             "automatic DELETE old account token after pickup and usage gates",
         ]
 
+    def _mint_name_prefix(self):
+        return f"{self.resource_prefix}{self.credential.id.rsplit('/', 1)[-1]}-"
+
     def _template(self, old):
         details = self._request("GET", f"/{old['token_id']}")
         if (
@@ -169,7 +172,7 @@ class CloudflareApiToken(Provider):
         ):
             raise RotationError("Cloudflare old token has no active policy template")
         body = {
-            "name": f"{self.resource_prefix}{self.credential.id.rsplit('/', 1)[-1]}-{self.ctx.now():%Y%m%d%H%M%S}",
+            "name": f"{self._mint_name_prefix()}{self.ctx.now():%Y%m%d%H%M%S}",
             "policies": [
                 {
                     "effect": p["effect"],
@@ -342,6 +345,31 @@ class CloudflareApiToken(Provider):
     def _delete(self, token_id):
         self._request("DELETE", f"/{token_id}")
 
+    def foreign_mint(self, handle, served):
+        token_id = handle.get("token_id")
+        if token_id == served["token_id"]:
+            return f"token {token_id} is the one the store serves"
+        details = self._request("GET", f"/{token_id}", allow_missing=True)
+        if details is not None and not str(details.get("name", "")).startswith(self._mint_name_prefix()):
+            return f"token {token_id} is not named {self._mint_name_prefix()}*, as this entry's mints are"
+        return None
+
+    def _require_pinned_old(self, old, prior):
+        """The journaled token id must be the pinned old value's own: its R2 key id, or the id Cloudflare verifies."""
+        if self.r2:
+            pinned_id = prior["R2_ACCESS_KEY_ID"].reveal()
+        else:
+            response = self.http.get(
+                self._base() + "/verify",
+                headers={"Authorization": f"Bearer {sole_value(prior).reveal()}"},
+            )
+            payload = response.json() if response.status_code == 200 else {}
+            pinned_id = (payload.get("result") or {}).get("id") if payload.get("success") is True else None
+        if pinned_id != old["token_id"]:
+            raise RotationError(
+                f"Cloudflare token {old['token_id']} is not the pinned old token; not deleting it"
+            )
+
     def abandon(self, minted):
         self._delete(minted.handle["token_id"])
         return ["deleted unverified Cloudflare token " + minted.handle["token_id"]]
@@ -387,6 +415,9 @@ class CloudflareApiToken(Provider):
 
     def revoke(self, old, prior_values):
         values = self._values()
+        prior = {loc.key: value for loc, value in prior_values.items()}
+        if self.r2 and not self.rotated_keys() <= prior.keys():
+            raise RotationError("Cloudflare R2 revoke needs the pinned old pair")
         if self.r2:
             new_id = values["R2_ACCESS_KEY_ID"].reveal()
             if new_id == old["token_id"]:
@@ -402,6 +433,7 @@ class CloudflareApiToken(Provider):
                 "Cloudflare rotator must be separate from rotated tokens"
             )
         if self._request("GET", f"/{old['token_id']}", allow_missing=True) is not None:
+            self._require_pinned_old(old, prior)
             self._delete(old["token_id"])
         gone = retry_until(
             self.timeout_s,
@@ -411,9 +443,6 @@ class CloudflareApiToken(Provider):
         if gone is not None:
             raise RotationError("Cloudflare old token still listed after DELETE")
         if self.r2:
-            prior = {loc.key: value for loc, value in prior_values.items()}
-            if not self.rotated_keys() <= prior.keys():
-                raise RotationError("Cloudflare R2 revoke needs the pinned old pair")
             # Deletion from the token API alone does not prove the S3 endpoint rejects the old pair.
             if not retry_until(
                 self.timeout_s, lambda: self._old_r2_rejected(prior), bool
