@@ -14,11 +14,6 @@ body:
     validations:
       required: true
   - type: textarea
-    id: prompt
-    attributes:
-      label: A prompt for a coding agent (optional)
-      description: A prompt an agent could follow, with only this repository, to make the change.
-  - type: textarea
     id: evidence
     attributes:
       label: Evidence (optional)
