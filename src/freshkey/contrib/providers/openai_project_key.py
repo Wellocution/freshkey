@@ -160,24 +160,67 @@ class OpenAIProjectKey(Provider):
             raise RotationError(
                 "replacement key must differ and authenticate before deleting the old key"
             )
-        current = self.identify(
-            {
-                loc: self.ctx.store.get_secret(loc)
-                for loc in self.credential.locations
-            }
-        )
-        if (
-            current["project_id"] != old["project_id"]
-            or current["key_id"] == old["key_id"]
-        ):
+        served_ids = self.served_key_ids(new.fp)
+        if not served_ids:
             raise RotationError(
-                "replacement key identity conflicts with old project key"
+                f"the served key's id is unknown, so key {old['key_id']} cannot be told apart from it; "
+                "set `bootstrap_fp` and `bootstrap_key_id`"
             )
-        self.delete(old)
+        if old["key_id"] in served_ids:
+            raise RotationError(f"key {old['key_id']} is the one the store serves; not deleting it")
+        response = self.settle(lambda: self.api("GET", self.key_path(old)))
+        if response.status_code == 200:
+            if refusal := self.foreign_key(old, response.json()):
+                raise RotationError(f"not deleting the journaled old key: {refusal}")
+            self.delete(old)
+        elif response.status_code != 404:
+            raise RotationError(f"read old project key returned {response.status_code}")
         status = self.settle(lambda: self.probe(prior), lambda s: s == 401).status_code
         if status != 401:
             raise RotationError(f"old project key still returns {status} after delete")
         return [f"deleted old project key {old['key_id']}; old fp {prior.fp} now 401"]
+
+    def account_prefix(self) -> str:
+        return f"{self.resource_prefix}rotation-{self.credential.id.replace('/', '-')}-"
+
+    def served_key_ids(self, fp: str) -> set[str]:
+        """Every key id a record or the bootstrap pin ties to `fp`: a forged later record must not hide the real one."""
+        config = self.config()
+        ids = {
+            record["new"].get("key_id")
+            for record in state.read_all()
+            if record.get("credential") == self.credential.id
+            and record.get("action") == "propagate"
+            and (record.get("new") or {}).get("fps", {}).get("token") == fp
+        }
+        if config.get("bootstrap_fp") == fp:
+            ids.add(config.get("bootstrap_key_id"))
+        return ids - {None}
+
+    def foreign_key(self, handle: dict, key: dict) -> str | None:
+        """Why the key OpenAI returned for `handle` is not one this entry may delete: it must be in the configured
+        project and owned by a service account this entry minted, or be the fingerprint-pinned bootstrap key."""
+        config = self.config()
+        if handle["project_id"] != config["project_id"]:
+            return f"it names project {handle['project_id']}, not {config['project_id']}"
+        owner = key.get("owner") or {}
+        account = owner.get("service_account") or {}
+        if handle.get("service_account_id") and account.get("id") != handle["service_account_id"]:
+            return f"key {handle['key_id']} is not owned by service account {handle['service_account_id']}"
+        if owner.get("type") == "service_account" and str(account.get("name", "")).startswith(self.account_prefix()):
+            return None
+        if handle["key_id"] == config.get("bootstrap_key_id") and not handle.get("service_account_id"):
+            return None
+        return f"key {handle['key_id']} is neither the bootstrap key nor owned by a {self.account_prefix()}* service account"
+
+    def foreign_mint(self, handle: dict, served: dict) -> str | None:
+        if handle.get("project_id") != self.config()["project_id"]:
+            return f"it names project {handle.get('project_id')}, not this entry's"
+        if not str(handle.get("account_name", "")).startswith(self.account_prefix()):
+            return f"service account {handle.get('account_name')} is not named {self.account_prefix()}*"
+        if handle.get("key_id") and handle["key_id"] == served.get("key_id"):
+            return f"key {served['key_id']} is the one the store serves"
+        return None
 
     def key_path(self, handle: dict) -> str:
         return f"/v1/organization/projects/{handle['project_id']}/api_keys/{handle['key_id']}"
@@ -212,7 +255,13 @@ class OpenAIProjectKey(Provider):
         if not matches:
             if "key_id" not in handle:
                 return False
-            self.delete(handle)
+            response = self.settle(lambda: self.api("GET", self.key_path(handle)))
+            if response.status_code == 200:
+                if refusal := self.foreign_key(handle, response.json()):
+                    raise RotationError(f"not giving back key {handle['key_id']}: {refusal}")
+                self.delete(handle)
+            elif response.status_code != 404:
+                raise RotationError(f"read minted project key returned {response.status_code}")
             return True
         keys = self.list_resource(project, "api_keys")
         for account in matches:
