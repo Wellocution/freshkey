@@ -16,7 +16,7 @@ secret_store:
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `host` | yes | The Infisical base URL. |
+| `host` | yes | The Infisical base URL: `https://`, or plain `http://` only to a loopback address. |
 | `project` | yes | The project id. |
 | `pacing` | no | `module:callable`, a `request_slot(runner)` context manager that spaces operator requests across processes and yields a `cooldown(retry_after, fallback_s)` for a 429. |
 

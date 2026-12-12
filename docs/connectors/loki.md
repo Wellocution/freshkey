@@ -18,7 +18,7 @@ usage_source:
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `url` | yes | Loki's base URL. |
+| `url` | yes | Loki's base URL: `https://`, or plain `http://` only to a loopback address. |
 | `query` | yes | A LogQL metric query template. `${text}` becomes the searched text, escaped for a double-quoted string; `${range}` becomes the span in seconds (`3600s`). It must sum to one series. |
 | `tenant` | no | Sent as `X-Scope-OrgID`. |
 | `username`, `password` | no | Store locations for basic auth (Grafana Cloud: the user id and an access policy token). |

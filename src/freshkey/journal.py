@@ -13,7 +13,7 @@ from time import monotonic
 from . import grant_checks
 from .ambient import aws, runner_mode
 from .permissions import Grant, Permissions
-from .secret import RotationError
+from .secret import RotationError, cli_error
 
 S3_SCHEME = "s3://"
 S3_WRITE_ATTEMPTS = 5
@@ -136,7 +136,7 @@ class S3Journal:
             "s3api", "list-objects-v2", "--bucket", bucket, "--prefix", key, "--region", self.region, "--output", "json"
         )
         if result.returncode != 0:
-            raise RotationError(f"journal listing of {self.uri} failed: {result.stderr.strip()[:200]}")
+            raise RotationError(f"journal listing of {self.uri} failed: {cli_error(result.stderr)}")
         named = re.compile(re.escape(key) + r"(\.\d{6})?")
         listed = json.loads(result.stdout or "{}").get("Contents") or []
         return sorted(
@@ -178,7 +178,7 @@ class S3Journal:
                 timeout=S3_TRANSFER_TIMEOUT_S,
             )
             if result.returncode != 0:
-                raise RotationError(f"journal read of {segment.key} in {self.uri} failed: {result.stderr.strip()[:200]}")
+                raise RotationError(f"journal read of {segment.key} in {self.uri} failed: {cli_error(result.stderr)}")
             downloaded, text = Segment(segment.key, json.loads(result.stdout)["ETag"]), body.read_text()
         self._store(downloaded.key, downloaded.etag, text)
         return downloaded, text
@@ -234,7 +234,7 @@ class S3Journal:
             return True
         if any(code in result.stderr for code in S3_CONFLICTS):
             return False
-        raise RotationError(f"journal write to {key} in {self.uri} failed: {result.stderr.strip()[:200]}")
+        raise RotationError(f"journal write to {key} in {self.uri} failed: {cli_error(result.stderr)}")
 
     def _write(self, line: str) -> bool:
         _, key = self.bucket_and_key()

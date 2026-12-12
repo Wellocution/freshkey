@@ -9,6 +9,7 @@ import pytest
 
 from freshkey import cutover, pickup, state
 from freshkey.consumers import webhook
+from freshkey.model import Location
 from freshkey.secret import BudgetStop, RotationError
 
 from freshkey.testing import FakeStore, from_entry
@@ -128,3 +129,10 @@ def test_a_status_without_either_signal_fails_loudly(world, monkeypatch):
 def test_an_invalid_target_is_refused(change):
     with pytest.raises(RotationError):
         pickup.validate({**TARGET, **change})
+
+
+def test_a_token_that_references_another_secret_is_refused_before_any_request(world, monkeypatch):
+    monkeypatch.setattr(webhook, "http", lambda: pytest.fail("requested"))
+    world.store.put(Location.parse(TOKEN), "${prod.billing.PAYMENTS_KEY}")
+    with pytest.raises(RotationError, match="must hold a literal value, not a reference"):
+        pickup.perform(world, credential())

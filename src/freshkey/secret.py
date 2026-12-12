@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
 import hashlib
+import ipaddress
+import re
 import sys
+from urllib.parse import urlsplit
 
 
 class RotationError(Exception):
@@ -36,6 +39,48 @@ def shown(error: BaseException) -> str:
     else:
         found = [phrase for phrase in KNOWN_FAILURES if phrase in str(error)]
     return ": ".join([type(error).__name__, *found])
+
+
+ANSI_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])")
+BOX_DRAWING = re.compile("[\u2500-\u257f]")
+CLI_ERROR_CHARS = 300
+_ASSIGNMENT = re.compile(r"=\S+")
+_PREFIXED_TOKEN = re.compile(r"(?:ak|as|wk)-[A-Za-z0-9_-]+")
+_LONG_RUN = re.compile(r"[A-Za-z0-9+/_.~-]{20,}=*")
+_HEX_RUN = re.compile(r"[0-9A-Fa-f]{16,}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}")
+# Random key material has digits, mixed case or long unbroken segments; resource names and error codes do not.
+_READABLE_RUN = re.compile(r"[a-z0-9]{1,15}(?:[-./][a-z0-9]{1,15})*|(?:[A-Z][a-z]+)+")
+
+
+def _redact_run(match: re.Match) -> str:
+    return match[0] if _READABLE_RUN.fullmatch(match[0]) else "[redacted]"
+
+
+def cli_error(stderr: str | None, values=()) -> str:
+    """The tail of a failed CLI's stderr that is safe to carry into an error, the journal and alerts: escape codes and
+    box drawing removed, each of `values` redacted even where the CLI wrapped it across lines, then any assignment,
+    Modal-prefixed token, long random run, hex run or UUID redacted."""
+    text = BOX_DRAWING.sub(" ", ANSI_ESCAPE.sub("", stderr or ""))
+    for value in sorted({value for value in values if value}, key=len, reverse=True):
+        text = re.sub(r"\s*".join(map(re.escape, value)), "[redacted]", text)
+    text = " ".join(text.split())
+    text = _ASSIGNMENT.sub("=[redacted]", text)
+    text = _PREFIXED_TOKEN.sub("[redacted]", text)
+    text = _LONG_RUN.sub(_redact_run, text)
+    text = _HEX_RUN.sub("[redacted]", text)
+    return text[-CLI_ERROR_CHARS:]
+
+
+def require_https(url: str, what: str) -> None:
+    """A configured URL that a credential or event travels to: https, or plain http only to a loopback address."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    try:
+        loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = False
+    if not host or not (parts.scheme == "https" or (parts.scheme == "http" and loopback)):
+        raise RotationError(f"{what} must be an https URL (plain http only to a loopback address)")
 
 
 class RegistryInvalid(RotationError):

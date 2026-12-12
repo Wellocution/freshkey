@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
-import ipaddress
 import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, TypeVar
-from urllib.parse import urlsplit
 
 from .. import installation, state
 from ..ambient import describe, runner_mode
@@ -90,18 +88,6 @@ def retry_until(
             if done(result) or time.monotonic() >= deadline:
                 return result
         time.sleep(interval_s)
-
-
-def require_https(url: str, what: str) -> None:
-    """A registry-configured URL that a credential travels to: https, or plain http only to a loopback address."""
-    parts = urlsplit(url)
-    host = parts.hostname or ""
-    try:
-        loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        loopback = False
-    if not host or not (parts.scheme == "https" or (parts.scheme == "http" and loopback)):
-        raise RotationError(f"{what} must be an https URL (plain http only to a loopback address)")
 
 
 def sole_value(values: dict[Location, Secret]) -> Secret:

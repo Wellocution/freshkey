@@ -10,7 +10,7 @@ from ... import installation, state
 from ...gate import Usage, UsageReading
 from ...model import Location, SecretRecord
 from ...providers.base import Minted, Provider, retry_until, sole_value
-from ...secret import RotationError, Secret
+from ...secret import RotationError, Secret, require_https
 from ...store import resolved_value
 
 
@@ -38,6 +38,7 @@ class MailgunKey(Provider):
         super().__init__(credential, ctx)
         engine = credential.provider
         self.host = engine.get("host", "https://api.mailgun.net")
+        require_https(self.host, f"{credential.id}: provider.host")
         self.role = engine.get("role", "admin")
         self.timeout_s = float(engine.get("verify_timeout_s", 60))
         self.http = httpx.Client(base_url=self.host, timeout=30)
