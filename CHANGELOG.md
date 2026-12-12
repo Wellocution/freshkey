@@ -6,6 +6,12 @@ Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor 
 
 - The `heroku` signal now also holds a revoke while a one-off dyno (a Heroku Scheduler job or a `heroku run` process) that booted before the app's release after the write is still running: a release restarts formation dynos only, and a one-off keeps the config it booted with. It reads the app's formation and dynos with the same `read`-scoped token. List a `heroku` signal beside the sync for every app that runs Scheduler jobs or one-offs. Steps other than the revoke are not held.
 
+## 0.3.3
+
+- The `heroku` cutover signal holds a revoke while a one-off dyno (a Heroku Scheduler job or a `heroku run` process) that booted at or before the release is still running, naming each such dyno. A config release restarts only the formation's dynos, so a one-off dyno keeps the old value until it exits. It reads the app's formation and dynos with the same `read`-scoped token; steps other than the revoke are not held.
+- A failed Modal CLI command in `modal_service_user` names the command and carries Modal's error as one line (`Modal app list failed (1): Error Token not found`) instead of `output suppressed`. Every credential value the provider used and anything shaped like a Modal token is redacted; stdout is never included, and a timeout still reports no output.
+- `docs/runner-credentials.md` lists the credentials freshkey itself needs, per tool.
+
 ## 0.3.2
 
 - `freshkey init` writes the local quickstart installation (config, registry, two `.env` files and the kill switch file) into the working directory, so `freshkey check --strict` passes at once; it refuses, writing nothing, when any of those files exists. Its config and registry move from `examples/env-files` into the package.
