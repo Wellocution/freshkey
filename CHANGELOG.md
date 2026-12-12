@@ -4,6 +4,8 @@ Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor 
 
 ## Unreleased
 
+- `cloudflare_api_token` and `openai_project_key` no longer delete a key named only by the journal. Before its DELETE, `cloudflare_api_token` requires the journaled token id to be the one Cloudflare verifies the pinned old value as (or, with `r2`, its pinned R2 key id), and `openai_project_key` requires the key to be in the configured project, owned by a service account this entry minted (or be the pinned bootstrap key), owned by the journaled service account, and not tied to the served value by any record. Giving back a journaled mint, both refuse a token, key or service account outside the entry. A revoke that finds the old OpenAI key already gone no longer deletes the journaled service account.
+- `docs/threat-model.md` states what anyone who can write the journal can still do: close a pending revoke with one appended record, and, on S3 or Cloud Storage, rewrite the object so a runner without lasting local state loses its pending revokes.
 - The `heroku` signal now also holds a revoke while a one-off dyno (a Heroku Scheduler job or a `heroku run` process) that booted before the app's release after the write is still running: a release restarts formation dynos only, and a one-off keeps the config it booted with. It reads the app's formation and dynos with the same `read`-scoped token. List a `heroku` signal beside the sync for every app that runs Scheduler jobs or one-offs. Steps other than the revoke are not held.
 
 ## 0.3.3
