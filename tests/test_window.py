@@ -1224,8 +1224,8 @@ def test_a_stop_and_a_revoke_held_by_use_are_posted_again_each_day_they_stay_ope
     assert posts == [(True, False), (True, False), (False, True), (True, False)]
     assert "window stopped: kill switch acme-switch is set; rotation not running for 1d02h, first stopped by: " \
         "prod health check failed after the revoke" in sink.posted[-1]
-    assert "`prod-r1` revoke held by use for 2d02h, last use: acme-key-1: last used 2026-11-13T05:10:00Z; " \
-        "a reader still on the old value, or a stolen copy, keeps it alive" in sink.posted[-1]
+    assert "`prod-r1` revoke held by use for 2d02h; a reader still on the old value, or a stolen copy, keeps it " \
+        "alive; last use: acme-key-1: last used 2026-11-13T05:10:00Z" in sink.posted[-1]
 
 @pytest.fixture
 def ssm_switch(monkeypatch):

@@ -22,7 +22,7 @@ freshkey knows the consumers in the registry. With Infisical it also sees Secret
 
 What you do: list every reader as a consumer, set `copies_outside_store` for copies you know of, keep the soak long enough for every listed reader to pick up the new value, and prefer providers that read real usage, whose in-use evidence blocks revoke while any listed consumer has not cut over and is named in the report when revoke goes ahead (`aws_iam_access_key`, `gcp_sa_key`, `postgres_ab`) over ones that cannot (`http_token` reports usage as unknown).
 
-The same evidence cuts the other way: anyone holding a copy of the old value can keep its revoke held by using it once every soak. freshkey keeps holding, because a real reader may still be on it, and posts the hold again every day with its age and the last use the vendor reports, so a hold that never clears is a question for a person: find the caller, and revoke by hand if it is not yours.
+The same evidence cuts the other way. While the entry records `copies_outside_store`, its consumer list is incomplete or a listed consumer has not cut over, anyone holding a copy of the old value can keep its revoke held by using it once every soak. freshkey keeps holding, because a real reader may still be on it, and posts the hold again every day with its age and the last use the vendor reports, so a hold that never clears is a question for a person: find the caller, and revoke by hand if it is not yours.
 
 ### The runner's identity
 

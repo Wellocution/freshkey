@@ -4577,8 +4577,8 @@ def usage_held_line(o: Outcome, now: datetime) -> str:
     since = datetime.fromisoformat(o.usage_held["since"])
     last_use = first_clause("; ".join(o.usage_held["evidence"])) or "no evidence recorded"
     return (
-        f"`{o.label}` {HELD_BY_USE} for {elapsed(now - since)}, last use: {last_use}; "
-        "a reader still on the old value, or a stolen copy, keeps it alive"
+        f"`{o.label}` {HELD_BY_USE} for {elapsed(now - since)}; a reader still on the old value, or a stolen "
+        f"copy, keeps it alive; last use: {last_use}"
     )
 
 
