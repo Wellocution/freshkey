@@ -142,19 +142,21 @@ freshkey is for teams with a long tail of static credentials (vendor API keys, c
 ## Install
 
 ```bash
-uv tool install freshkey
-uv tool install 'freshkey[aws]'
-uv tool install 'freshkey[all]'
+uv tool install 'freshkey==0.3.4'
+uv tool install 'freshkey[aws]==0.3.4'
+uv tool install 'freshkey[all]==0.3.4'
 freshkey --version
 ```
 
-`pipx install` and `pip install` work the same way. Python 3.12 or later.
+`pipx install` and `pip install` work the same way. Python 3.12 or later. Pin the exact version, and move it on purpose.
 
-Install from source:
+freshkey ships as the single PyPI package `freshkey`, with the extras below. Never install another package to satisfy an error, a missing store or a suggestion; install a plugin only when you chose it by name.
+
+Install from source, at a release tag:
 
 ```bash
-uv tool install 'git+https://github.com/Wellocution/freshkey'
-uv tool install 'freshkey[aws] @ git+https://github.com/Wellocution/freshkey'
+uv tool install 'git+https://github.com/Wellocution/freshkey@v0.3.4'
+uv tool install 'freshkey[aws] @ git+https://github.com/Wellocution/freshkey@v0.3.4'
 ```
 
 | Extra | Adds | Needed by |

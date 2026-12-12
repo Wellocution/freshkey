@@ -18,7 +18,7 @@ How to read this page:
 
 - It covers the scheduled window: what freshkey rotates and revokes unattended.
 - The figures come from the maintainers' registry, `freshkey.yaml`, the runner's scheduler units and the production journal, as of December 2026. Shares are rounded.
-- It names no credential, location, service, host, vendor or time of day. It says what kind of system fills each role, not which product.
+- It names no credential, location, service, host or time of day, and one product only: the secret store, Infisical, which the README names too. For every other role it says what kind of system fills it, not which product.
 - A coding agent setting freshkey up reads it with [agent-setup.md](agent-setup.md), when it chooses cadences, soaks and the window budget.
 
 ## Scale
@@ -60,7 +60,7 @@ If your inventory has more `restart` readers with no signal than ours, expect lo
 
 | Role | What kind of system |
 | --- | --- |
-| Secret store | A hosted secret manager, with references and imports so reader folders follow the folder that holds the literal |
+| Secret store | Infisical, a hosted secret manager, with references and imports so reader folders follow the folder that holds the literal |
 | Sync destinations | Hosting platforms, judged by their deploys; another secret manager and a CI system, judged by the sync alone |
 | Explicit pickups | Redeploys of the apps that bake a value in at deploy time, and one database proxy origin |
 | Deploy signals | The platforms' own deploy records, a CI workflow run, a host drain probe |
