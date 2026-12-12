@@ -113,7 +113,7 @@ def test_openai_deletes_only_a_key_of_its_own_project_and_service_accounts(state
     pinned = {TOKEN: Secret("oa-old")}
     for forged, refusal in [
         ({"project_id": "proj-1", "key_id": "k-other"}, "neither the bootstrap key nor owned by"),
-        ({"project_id": "proj-1", "key_id": "k-new"}, "is the one the store serves"),
+        ({"project_id": "proj-1", "key_id": "k-new"}, "replacement key identity conflicts"),
         ({"project_id": "proj-1", "key_id": "k-old", "service_account_id": "sa-new"}, "not owned by service account"),
     ]:
         with pytest.raises(RotationError, match=refusal):

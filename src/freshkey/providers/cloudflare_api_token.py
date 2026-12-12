@@ -357,7 +357,7 @@ class CloudflareApiToken(Provider):
     def _require_pinned_old(self, old, prior):
         """The journaled token id must be the pinned old value's own: its R2 key id, or the id Cloudflare verifies."""
         if self.r2:
-            pinned_id = prior["R2_ACCESS_KEY_ID"].reveal()
+            pinned_id = prior["R2_ACCESS_KEY_ID"].reveal() if "R2_ACCESS_KEY_ID" in prior else None
         else:
             response = self.http.get(
                 self._base() + "/verify",
@@ -416,8 +416,6 @@ class CloudflareApiToken(Provider):
     def revoke(self, old, prior_values):
         values = self._values()
         prior = {loc.key: value for loc, value in prior_values.items()}
-        if self.r2 and not self.rotated_keys() <= prior.keys():
-            raise RotationError("Cloudflare R2 revoke needs the pinned old pair")
         if self.r2:
             new_id = values["R2_ACCESS_KEY_ID"].reveal()
             if new_id == old["token_id"]:
@@ -443,6 +441,8 @@ class CloudflareApiToken(Provider):
         if gone is not None:
             raise RotationError("Cloudflare old token still listed after DELETE")
         if self.r2:
+            if not self.rotated_keys() <= prior.keys():
+                raise RotationError("Cloudflare R2 revoke needs the pinned old pair")
             # Deletion from the token API alone does not prove the S3 endpoint rejects the old pair.
             if not retry_until(
                 self.timeout_s, lambda: self._old_r2_rejected(prior), bool

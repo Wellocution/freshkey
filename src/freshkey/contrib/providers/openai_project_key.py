@@ -167,7 +167,9 @@ class OpenAIProjectKey(Provider):
                 "set `bootstrap_fp` and `bootstrap_key_id`"
             )
         if old["key_id"] in served_ids:
-            raise RotationError(f"key {old['key_id']} is the one the store serves; not deleting it")
+            raise RotationError(
+                f"replacement key identity conflicts with old project key: {old['key_id']} is the one the store serves"
+            )
         response = self.settle(lambda: self.api("GET", self.key_path(old)))
         if response.status_code == 200:
             if refusal := self.foreign_key(old, response.json()):
