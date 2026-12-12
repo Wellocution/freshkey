@@ -17,7 +17,7 @@ from ...cutover import parse_time
 from ...gate import Usage, UsageReading, combine
 from ...model import Location, SecretRecord
 from ...providers.base import Minted, Provider, retry_until
-from ...secret import RotationError, Secret, fingerprint
+from ...secret import RotationError, Secret, cli_error, fingerprint
 from ...store import resolved_value
 
 HEROKU_API = "https://api.heroku.com"
@@ -43,7 +43,9 @@ def heroku(*args: str, token: Secret | None = None) -> str:
         stdin=subprocess.DEVNULL,
     )
     if result.returncode != 0:
-        raise RotationError(f"heroku {args[0]} failed: {result.stderr.strip()[:200]}")
+        raise RotationError(
+            f"heroku {args[0]} failed: {cli_error(result.stderr, [token.reveal()] if token else ())}"
+        )
     return result.stdout
 
 

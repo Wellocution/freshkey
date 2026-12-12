@@ -269,6 +269,8 @@ class Outcome:
     refused_delete: str = ""
     # Refused only because the soak is not over: no consumer is stuck and the retirement step passes.
     soak_wait: bool = False
+    # The revoke is refused because the old value was used after its soak: when that began and the usage evidence.
+    usage_held: dict | None = None
 
     @property
     def shown(self) -> str:
@@ -584,6 +586,7 @@ def revoke_pending(
             ["revoke"],
             report["gate"]["reason"],
             soak_wait=report["gate"].get("soak_wait", False),
+            usage_held=report["gate"].get("usage_held"),
         )
     if phase == "deactivate":
         outcome.actions.append("would deactivate")
@@ -703,6 +706,7 @@ def retire_credential(
         outcome.status = revoked.status
         outcome.reason, outcome.stop = revoked.reason, revoked.stop
         outcome.soak_wait = revoked.soak_wait
+        outcome.usage_held = revoked.usage_held
         outcome.refused_delete = outcome.refused_delete or revoked.refused_delete
         if revoked.status in ("blocked", "waiting"):
             outcome.revoke_held = True
@@ -4558,15 +4562,38 @@ def cut_by_deadline(line: str) -> bool:
     return f"{BudgetStop.__name__}: " in line
 
 
+STOPPED = "stopped: "
+HELD_BY_USE = "revoke held by use"
+# A day less a margin, so a daily window that starts a little earlier than yesterday's still re-posts.
+REPOST_AFTER = dt.timedelta(hours=23)
+
+
+def elapsed(delta: dt.timedelta) -> str:
+    hours = max(int(delta.total_seconds() // 3600), 0)
+    return f"{hours // 24}d{hours % 24:02d}h" if hours >= 24 else f"{hours}h"
+
+
+def usage_held_line(o: Outcome, now: datetime) -> str:
+    since = datetime.fromisoformat(o.usage_held["since"])
+    last_use = first_clause("; ".join(o.usage_held["evidence"])) or "no evidence recorded"
+    return (
+        f"`{o.label}` {HELD_BY_USE} for {elapsed(now - since)}; a reader still on the old value, or a stolen "
+        f"copy, keeps it alive; last use: {last_use}"
+    )
+
+
 def alert_items(result: dict, run_name: str) -> tuple[list[str], list[str]]:
     """(What needs a person, what only warns), one line each."""
     items = []
     if result["stopped"] and not result.get("at_deadline"):
         paused = "; kill switch set" if result.get("paused") else ""
-        items.append(f"{run_name} stopped: {first_clause(result['stopped'])}{paused}")
+        items.append(f"{run_name} {STOPPED}{first_clause(result['stopped'])}{paused}")
+    now = datetime.now(dt.timezone.utc)
     for o in result["outcomes"]:
         if o.stale_map:
             items.append(f"`{o.label}` skipped: reach map stale, re-render it")
+        elif o.usage_held and o.status == "blocked":
+            items.append(usage_held_line(o, now))
         elif o.status in ATTENTION and not o.soak_wait and o.shown != CUT_AT_DEADLINE:
             why = first_clause(o.reason) or ", ".join(o.actions) or "no reason recorded"
             items.append(f"`{o.label}` {o.status}: {why}")
@@ -4621,13 +4648,23 @@ def alert(
     run_name: str = "window",
     footer: str | None = None,
     reported: frozenset[str] = frozenset(),
+    stop: dict | None = None,
 ) -> str | None:
     """What needs a person, one line each, or None when nothing does; `summary` stays the journal's full record.
     `footer` ends the message, such as the installation's `window.alert_footer`. Lines whose `alert_key` is in
-    `reported` are left out and only counted."""
+    `reported` are left out and only counted. `stop`, a stop posted before, adds how long it has lasted and its
+    first reason to the stop line."""
     needs, warnings = alert_items(result, run_name)
     known = [item for item in needs + warnings if alert_key(item, run_name) in reported]
     needs = [item for item in needs if item not in known]
+    if stop:
+        lasted = elapsed(datetime.now(dt.timezone.utc) - datetime.fromisoformat(stop["since"]))
+        needs = [
+            f"{item}; rotation not running for {lasted}, first stopped by: {stop['why']}"
+            if is_stop(alert_key(item, run_name))
+            else item
+            for item in needs
+        ]
     items = needs + [item for item in warnings if item not in known]
     if not items:
         return None
@@ -4653,40 +4690,88 @@ def alert(
 ALERTED = "alerted"
 
 
-def open_alerts() -> dict[str, list[str]]:
-    """The `alert_key` of each line still open when a run kind (the window, the hourly pass) last reported."""
-    return {
-        record["run"]: record["keys"]
-        for record in state.read_all()
-        if record.get("action") == ALERTED
-    }
+def is_stop(key: str) -> bool:
+    return key.startswith(STOPPED)
+
+
+def standing(key: str) -> bool:
+    """A line that means nothing is rotating or a revoke is held for good: posted again each day it stays open."""
+    return is_stop(key) or HELD_BY_USE in key
+
+
+def last_alerted(run_name: str) -> dict:
+    """Only this run kind's own record: another kind's may hold a line this kind saw clear and then come back."""
+    return next(
+        (
+            record
+            for record in reversed(state.read_all())
+            if record.get("action") == ALERTED and record.get("run") == run_name
+        ),
+        {},
+    )
 
 
 def reported_alerts(run_name: str) -> frozenset[str]:
-    """Only this run kind's own record: another kind's may hold a line this kind saw clear and then come back."""
-    return frozenset(open_alerts().get(run_name, []))
+    """The `alert_key` of each line still open when this run kind last reported, less a standing line last posted
+    `REPOST_AFTER` ago or more."""
+    record = last_alerted(run_name)
+    posted = record.get("posted", {})
+    now = datetime.now(dt.timezone.utc)
+    return frozenset(
+        key
+        for key in record.get("keys", [])
+        if not standing(key)
+        or now - datetime.fromisoformat(posted.get(key, record["ts"])) < REPOST_AFTER
+    )
 
 
 def report(sink, result: dict, run_name: str = "window", footer: str | None = None) -> str | None:
     """Posts `alert` once per stuck state and run kind: a line an earlier run of the same kind posted is posted again
-    only once it changed, or came back after a run without it. Each run kind's open lines are journaled after
-    a delivered post, so a failed post is tried again, and a line past `ALERT_BULLETS` stays unreported; a dry run
-    posts everything and journals nothing. Returns what it posted."""
+    only once it changed, came back after a run without it, or is a `standing` line open for another day. Each run
+    kind's open lines are journaled after a delivered post, so a failed post is tried again, and a line past
+    `ALERT_BULLETS` stays unreported; a dry run posts everything and journals nothing. Returns what it posted."""
     if result["mode"] != "execute":
         if text := alert(result, run_name, footer):
             sink.summary(text)
         return text
+    record = last_alerted(run_name)
     reported = reported_alerts(run_name)
     needs, warnings = alert_items(result, run_name)
     current = [alert_key(item, run_name) for item in needs + warnings]
     fresh = [key for key in current if key not in reported]
-    text = alert(result, run_name, footer, reported)
+    was_stopped = any(is_stop(key) for key in record.get("keys", []))
+    stop = None
+    if any(is_stop(key) for key in current):
+        stop = (record.get("stop") if was_stopped else None) or {
+            "since": record["ts"] if was_stopped else now_iso(),
+            "why": first_clause(result["stopped"]),
+        }
+    text = alert(result, run_name, footer, reported, stop if was_stopped else None)
     if text:
         sink.summary(text)
     keys = sorted((set(current) & reported) | set(fresh[:ALERT_BULLETS]))
-    if keys != sorted(reported):
-        state.append({"action": ALERTED, "mode": "execute", "run": run_name, "keys": keys})
+    sent = set(fresh[:ALERT_BULLETS]) if text else set()
+    posted = {
+        key: now_iso() if key in sent else record.get("posted", {}).get(key, record.get("ts"))
+        for key in keys
+        if standing(key)
+    }
+    if keys != sorted(record.get("keys", [])) or sent & set(posted):
+        state.append(
+            {
+                "action": ALERTED,
+                "mode": "execute",
+                "run": run_name,
+                "keys": keys,
+                "posted": posted,
+                **({"stop": stop} if stop else {}),
+            }
+        )
     return text
+
+
+def now_iso() -> str:
+    return datetime.now(dt.timezone.utc).isoformat()
 
 
 def all_reported(posted: str | None, result: dict, run_name: str = "window") -> bool:

@@ -41,7 +41,7 @@ jobs:
             echo
             echo "Run \`uv run specs/refresh.py --bump\`, review the subset diff and open a pull request."
           } > "$RUNNER_TEMP/body.md"
-          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author app/github-actions --search "\"$title\" in:title" --json number --jq '.[0].number')"
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
           else

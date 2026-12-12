@@ -99,3 +99,12 @@ def test_webhook_posts_json_and_fails_without_naming_its_url(monkeypatch):
     with pytest.raises(RotationError, match="returned 503") as failed:
         sink.summary("text")
     assert "synthetic-hook-secret" not in str(failed.value)
+
+
+@pytest.mark.parametrize("url", ["http://events.test/hook?key=synthetic-hook-secret", "ftp://events.test/hook"])
+def test_webhook_refuses_a_url_that_is_not_https_without_posting_or_naming_it(monkeypatch, url):
+    monkeypatch.setattr(sinks.httpx, "post", lambda *a, **k: pytest.fail("posted"))
+    sink = plugins.load(plugins.SINKS, "webhook")(FakeStore({HOOK: url}), {"url": HOOK})
+    with pytest.raises(RotationError, match="must be an https URL") as refused:
+        sink.event(EVENT)
+    assert "synthetic-hook-secret" not in str(refused.value)

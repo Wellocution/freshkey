@@ -33,7 +33,7 @@ def window_lock(wait: timedelta | None):
     """One window or retirement pass at a time per state directory. `wait` None fails at once with `Busy`; a
     window waits out a running pass (`WINDOW_LOCK_WAIT`), since a pass's pickups end well within that."""
     path = lock_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
     try:
         deadline = None if wait is None else time.monotonic() + wait.total_seconds()
@@ -368,9 +368,9 @@ def footer() -> str | None:
 
 def run(reg) -> tuple[int, dict | None]:
     """One pass and its result (None when busy or with nothing enrolled); the code is 0 when the pass is clean, busy, or
-    its only failures were already posted. A stuck unit or a set kill switch is posted, and fails the pass, once: every
-    hour's failure notice would repeat it (`window.report`). A set switch already reported ends the pass before any
-    store session."""
+    its only failures were already posted. A stuck unit is posted, and fails the pass, once: every hour's failure
+    notice would repeat it (`window.report`). A set kill switch is posted and fails the pass again once a day while it
+    stays set; a set switch already reported that day ends the pass before any store session."""
     try:
         with window_lock(None):
             return _run(reg)

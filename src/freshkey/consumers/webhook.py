@@ -6,7 +6,7 @@ The POST carries `{"credential": id, "fingerprints": {KEY: fp}}`, never a value:
 fp its value's freshkey fingerprint, the first 8 hex characters of its SHA-256 (as plans and the journal show it).
 `status_url` answers JSON with either `fingerprints` in that shape (every source key must match) or `deployed_at` (an
 ISO time). An optional `token` names the store location of a bearer
-token both requests send. The poll ends when the window must stop.
+token both requests send; it must hold a literal, never a reference. The poll ends when the window must stop.
 """
 
 import time
@@ -19,7 +19,7 @@ from ..interfaces import Consumer, Observed
 from ..model import Location
 from ..permissions import Permissions
 from ..secret import RotationError
-from ..store import resolved_value
+from ..store import literal_value
 
 POLL_S = 5
 # The service's reload is unknown to freshkey; usually a restart, so it is planned like a Kubernetes rollout.
@@ -50,7 +50,7 @@ def expected(values: dict) -> dict[str, str]:
 
 def request(store, target: dict, method: str, field: str, body: dict | None = None) -> dict:
     headers = (
-        {"Authorization": f"Bearer {resolved_value(store, Location.parse(target['token'])).reveal()}"}
+        {"Authorization": f"Bearer {literal_value(store, Location.parse(target['token'])).reveal()}"}
         if "token" in target
         else {}
     )

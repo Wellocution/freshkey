@@ -11,13 +11,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from functools import cache
-from importlib import import_module
 from pathlib import Path
 from time import monotonic
 
 import httpx
 
-from .. import installation, transient
+from .. import installation, plugins, transient
 from ..ambient import env_without_aws_keys, runner_mode
 from ..model import (
     FolderDescription,
@@ -27,13 +26,14 @@ from ..model import (
     SecretRecord,
     VersionRecord,
 )
-from ..secret import RotationError, Secret
+from ..secret import RotationError, Secret, require_https
 from . import INFISICAL
 
 BATCH_PATH = "/api/v3/secrets/batch/raw"
 RATE_LIMIT_RETRIES = 5
 OPERATOR_RETRIES = 2
 RATE_LIMIT_ERROR = "Infisical rate limit (429) reached; rerun later."
+RETRY_AFTER_CAP_S = 60
 # The reach map re-describes its recorded folders on every check, several per unit, against the project's API rate limit.
 # A read up to this old is reused unless a write (any non-GET request) through this client followed it;
 # the one check right before a write (`stale_before_write`) reads fresh, since another client may have changed a folder.
@@ -50,24 +50,31 @@ def configured_project() -> str | None:
 
 
 def configured_host() -> str | None:
-    return installation.infisical_settings().get("host")
+    host = installation.infisical_settings().get("host")
+    if host:
+        require_https(host, "infisical host")
+    return host
+
+
+def wait_out_429(header: str | None, fallback: float) -> None:
+    """Sleeps for a 429's `Retry-After`, at most `RETRY_AFTER_CAP_S`; `fallback` when the header is absent or garbage."""
+    time.sleep(min(transient.retry_after(header, fallback), RETRY_AFTER_CAP_S))
 
 
 @contextmanager
 def unpaced(runner: bool):
     """No request budget shared with other processes: an operator's 429 waits out its `Retry-After` here."""
-    yield lambda header, fallback: time.sleep(transient.retry_after(header, fallback))
+    yield wait_out_429
 
 
 @cache
 def _pacing():
-    """The store setting `pacing: module:callable`, a `request_slot(runner)` context manager that spaces operator
-    requests across processes and yields `cooldown(retry_after_header, fallback_s)` for a 429."""
+    """The store setting `pacing: <name>`, a `freshkey.pacing` entry point: a `request_slot(runner)` context manager
+    that spaces operator requests across processes and yields `cooldown(retry_after_header, fallback_s)` for a 429."""
     name = installation.infisical_settings().get("pacing")
     if not name:
         return unpaced
-    module, _, attribute = name.partition(":")
-    return getattr(import_module(module), attribute)
+    return plugins.load(plugins.PACING, name)
 
 
 @dataclass(frozen=True)
@@ -316,7 +323,7 @@ class InfisicalClient:
             if attempt == retries:
                 break
             if runner:
-                time.sleep(float(response.headers.get("Retry-After") or 2**attempt))
+                wait_out_429(response.headers.get("Retry-After"), 2**attempt)
         if not runner:
             raise RotationError(RATE_LIMIT_ERROR)
         return response

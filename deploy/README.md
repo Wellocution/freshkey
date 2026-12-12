@@ -17,7 +17,7 @@ A runner runs `freshkey window --execute` on a schedule, headless. Pick one:
 | `FRESHKEY_HEADLESS` | `1`: no personal logins and no prompts; modules that need a person are refused |
 | `FRESHKEY_CONFIG` | Path to the installation's `freshkey.yaml` |
 | `ROTATION_JOURNAL` | The shared journal URL, the same value as `journal.shared` in `freshkey.yaml`, so the runner appends to it |
-| `ROTATION_STATE_DIR` | A private directory (mode 0700) for the local state file; it may last one run, since every gate reads the shared journal |
+| `ROTATION_STATE_DIR` | A private directory (mode 0700) for the local state file. Every gate reads the shared journal, so it may last one run; a directory that lasts across runs also keeps the propagates this runner wrote if the shared journal is rewritten ([threat model](../docs/threat-model.md#the-journal-the-state-directory-the-reach-map-and-the-registry)) |
 | `INFISICAL_ROTATOR_IDENTITY_ID` | Infisical store only: the machine identity the runner signs in as ([connectors/infisical.md](../docs/connectors/infisical.md)). The `infisical` CLI must be on the `PATH`. |
 | `INFISICAL_ROTATOR_LOGIN_METHOD` | Infisical store only: `aws-iam` (the default) signs in with the runner's AWS role; `gcp-id-token` with its GCP service account, through the metadata server. Infisical documents it for GKE with Workload Identity, Compute Engine and Cloud Run; freshkey has run it on Compute Engine only. The identity must have that auth method, trusting that role or service account. |
 

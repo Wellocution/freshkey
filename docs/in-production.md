@@ -18,7 +18,7 @@ How to read this page:
 
 - It covers the scheduled window: what freshkey rotates and revokes unattended.
 - The figures come from the maintainers' registry, `freshkey.yaml`, the runner's scheduler units and the production journal, as of December 2026. Shares are rounded.
-- It names no credential, location, service, host, vendor or time of day. It says what kind of system fills each role, not which product.
+- It names no credential, location, service, host or time of day, and no vendor but the secret store, Infisical, which the README names too. For the other roles it says what kind of system fills each, not whose product.
 - A coding agent setting freshkey up reads it with [agent-setup.md](agent-setup.md), when it chooses cadences, soaks and the window budget.
 
 ## Scale
@@ -60,7 +60,7 @@ If your inventory has more `restart` readers with no signal than ours, expect lo
 
 | Role | What kind of system |
 | --- | --- |
-| Secret store | A hosted secret manager, with references and imports so reader folders follow the folder that holds the literal |
+| Secret store | Infisical, a hosted secret manager, with references and imports so reader folders follow the folder that holds the literal |
 | Sync destinations | Hosting platforms, judged by their deploys; another secret manager and a CI system, judged by the sync alone |
 | Explicit pickups | Redeploys of the apps that bake a value in at deploy time, and one database proxy origin |
 | Deploy signals | The platforms' own deploy records, a CI workflow run, a host drain probe |
@@ -87,7 +87,7 @@ Each kind has connectors to choose from in [connectors/README.md](connectors/REA
 | `deploy_checks.deploy_timeout_s` | 1200 | 300 | How long the window waits for a sync destination's deploy to go live. A deploy still building at the timeout counts as failed, so set it above the slowest deploy. |
 | `deploy_checks.sync_timeout_s`, `health_timeout_s` | 300 each | 300 each | How long it waits for a sync to succeed, and for a health URL to answer after a deploy. Every timeout also ends at the window's stop. |
 | Scheduler hard timeout | 5 hours | the ec2 and cron recipes ship 110 minutes over a 60 minute budget | The budget, plus the 45 minutes a window may wait for the lock (next row), plus a margin. |
-| Retirement pass | hourly at 20 past | `freshkey window --retire --execute`, scheduled hourly by the ec2 and cron recipes | It revokes rotations whose soak has ended, and clears or trims `dual_key` entries, so a revoke does not wait for the next window. It shares one lock with the window: a busy pass skips and tries again the next hour, and a window waits for a running pass. |
+| Retirement pass | hourly | `freshkey window --retire --execute`, scheduled hourly by the ec2 and cron recipes | It revokes rotations whose soak has ended, and clears or trims `dual_key` entries, so a revoke does not wait for the next window. It shares one lock with the window: a busy pass skips and tries again the next hour, and a window waits for a running pass. |
 
 Every key is in [reference/config.md](reference/config.md#window). Size the scheduler timeout and the budget as a pair, as [deploy/README.md](../deploy/README.md#sizing-the-timeout) says.
 
@@ -146,7 +146,7 @@ If a run fails after a write, we recover it from the shared journal within a day
 
 ## Alerts and blocked revokes
 
-Alerts are quiet by design. A clean window posts nothing. The sink receives only what needs a person, one line each, and a stuck unit is posted once, then again only when its status or reason changes.
+Alerts are quiet by design. A clean window posts nothing. The sink receives only what needs a person, one line each, and a stuck unit is posted once, then again only when its status or reason changes. Two states are posted again every day they last, because each one means rotation is not doing its job: a stop or a set kill switch (the run that posts it again exits 1), and a revoke held because the old value is still used after its soak.
 
 Three layers, each covering the one before:
 
@@ -165,9 +165,10 @@ How we handle a blocked revoke:
 1. **First report: do nothing.** A gate refused (soak, usage or cutover), nothing was revoked, and a later pass retries.
 2. **It repeats: fix the reader, not the gate.** `freshkey <id> --status --json` names the consumer that is `PENDING` or `UNKNOWN`. Redeploy or restart that reader, or repair the signal that cannot be read. Never shorten the soak or remove the consumer to make the gate pass ([agent-setup.md](agent-setup.md#1-what-you-are-setting-up-and-the-rules), rule 7).
 3. **Usage says "in use" but every listed consumer has cut over.** The revoke goes ahead and breaks the remaining reader on purpose, and the summary names it. The fix is to make that reader fetch from the store, not to keep the old value alive ([threat-model.md](threat-model.md#readers-you-did-not-list)).
-4. **The window paused itself.** Find the cause before writing `false` to the kill switch. For a write that stopped half-way, stop the schedule, settle it with `--resolve-incomplete`, then resume ([concepts.md](concepts.md#kill-switch)).
+4. **The old value is still in use after the soak, and the revoke is held.** That happens while the entry records `copies_outside_store`, its consumer list is incomplete or a listed consumer has not cut over. The alert repeats daily with the hold's age and the last use the vendor reports. Either a reader you have not moved is still on the old value, or someone holding a copy (possibly a stolen one) is using it, and a caller using it once per soak can hold the revoke indefinitely. Find the caller in the vendor's own logs. If it is not one of yours, revoke by hand at the vendor and treat the value as leaked; the gate does not decide that for you, because a real reader may still be on it.
+5. **The window paused itself.** Find the cause before writing `false` to the kill switch. For a write that stopped half-way, stop the schedule, settle it with `--resolve-incomplete`, then resume ([concepts.md](concepts.md#kill-switch)).
 
-When several units stop in one window and every reason names the same platform (failed builds on a hosting platform, 5xx answers from the code host it builds from), check that platform's status page. If it shows an outage and the window did not pause itself, do nothing: a unit that rolled back left every reader on a value that still works, and it rotates again on the next rotation day. Read that window's summary, because a repeat with an unchanged reason is not posted again. A unit the summary says was not rolled back gets a look now: its old value may already be dead.
+When several units stop in one window and every reason names the same platform (failed builds on a hosting platform, 5xx answers from the code host it builds from), check that platform's status page. If it shows an outage and the window did not pause itself, do nothing: a unit that rolled back left every reader on a value that still works, and it rotates again on the next rotation day. Read that window's summary, because a unit's repeat with an unchanged reason is not posted again. A unit the summary says was not rolled back gets a look now: its old value may already be dead.
 
 We never turn the schedule off to make an alert stop, and never leave a retirement parked: an old value that is not revoked is the thing rotation exists to remove.
 

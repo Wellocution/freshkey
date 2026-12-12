@@ -90,9 +90,9 @@ usage: freshkey init [-h]
 `freshkey init`: writes the local quickstart installation into the working directory:
 `freshkey.yaml`, `registry.yaml` with one token at `freshkey demo-vendor`, the two `.env` files
 holding the demo vendor's fixed demo strings (mode 0600) and the kill switch file `paused`.
-`freshkey check --strict` passes on it at once. It refuses, writing nothing, when any of those
-files exists. Offline: it reads no config and reaches no network. Exits 0 when written and 1 when
-refused.
+`freshkey check --strict` passes on it at once. It refuses, writing nothing, when anything (a
+dangling symlink included) is at one of those paths or a folder on the way is a symlink. Offline:
+it reads no config and reaches no network. Exits 0 when written and 1 when refused.
 
 options:
   -h, --help  show this help message and exit

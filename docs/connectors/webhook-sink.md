@@ -14,7 +14,7 @@ event_sink:
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `url` | yes | The store location holding the URL. |
+| `url` | yes | The store location holding the URL: `https://`, or plain `http://` only to a loopback address. |
 
 ## API calls
 

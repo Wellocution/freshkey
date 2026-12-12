@@ -18,7 +18,7 @@ from . import installation, plugins, shared_reads, state, transient
 from .ambient import describe, progress
 from .interfaces import Consumer
 from .model import Location
-from .secret import BudgetStop, RotationError
+from .secret import BudgetStop, RotationError, cli_error
 from .store import resolved_value
 
 # How often a waiting pickup re-reads the host's memory and the window's stop (`Guard`); a release wakes it at once.
@@ -30,7 +30,6 @@ STOP_MARGIN = timedelta(minutes=10)
 DESCRIBE_TIMEOUT_S = 120
 BUDGET_STOP = "window budget exhausted during pickups; resume pending rotation"
 ABANDONED = "pickup abandoned: another pickup of this step failed"
-STDERR_SUMMARY_CHARS = 200
 # `run services update` passes secret names and version numbers in --update-secrets, never values.
 SUMMARIZED_GCLOUD = {
     ("gcloud", "artifacts", "docker", "tags"),
@@ -42,12 +41,6 @@ SUMMARIZED_GCLOUD = {
     ("gcloud", "secrets", "versions", "list"),
     ("gcloud", "secrets", "versions", "describe"),
 }
-_ASSIGNMENT = re.compile(r"=\S+")
-_LONG_RUN = re.compile(r"[A-Za-z0-9+/_.~-]{20,}=*")
-_HEX_RUN = re.compile(r"[0-9A-Fa-f]{16,}")
-# Lowercase resource names (services, revisions, regions, paths) stay readable; random key material has uppercase
-# letters or long unbroken segments.
-_RESOURCE_NAME = re.compile(r"[a-z0-9]{1,15}(?:[-./][a-z0-9]{1,15})*")
 
 
 def targets(credential):
@@ -140,21 +133,8 @@ def _cli(args, value=None, *, expect_json=True, capture_value=False, env=None):
     return json.loads(result.stdout or "null") if expect_json else None
 
 
-def _redact_run(match):
-    run = match.group(0)
-    return run if _RESOURCE_NAME.fullmatch(run) else "[redacted]"
-
-
 def _gcloud_error_summary(stderr):
-    text = " ".join(
-        line.strip()
-        for line in (stderr or "").splitlines()
-        if line.startswith("ERROR:")
-    )
-    text = _ASSIGNMENT.sub("=[redacted]", text)
-    text = _LONG_RUN.sub(_redact_run, text)
-    text = _HEX_RUN.sub("[redacted]", text)
-    return text[:STDERR_SUMMARY_CHARS]
+    return cli_error("\n".join(line for line in (stderr or "").splitlines() if line.startswith("ERROR:")))
 
 
 def _values(infisical, target):

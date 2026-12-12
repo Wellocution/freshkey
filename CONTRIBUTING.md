@@ -5,7 +5,7 @@
 The maintainers decide what to build and write every change themselves, so freshkey takes issues and does not accept pull requests or other code contributions at this time; pull requests are closed without review. [Open an issue](https://github.com/Wellocution/freshkey/issues/new/choose):
 
 - **Bug report**: what you ran, what happened and what you expected, with the freshkey version.
-- **Suggestion**: the problem or the change you want (a new connector, a store, a fix to the docs) and, if you like, a prompt a coding agent could follow to make it.
+- **Suggestion**: the problem or the change you want (a new connector, a store, a fix to the docs).
 
 Questions about setting freshkey up or fitting it to your stack go to [GitHub Discussions](https://github.com/Wellocution/freshkey/discussions).
 

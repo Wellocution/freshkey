@@ -31,6 +31,8 @@ class GateDecision:
     foreign: bool = False
     # Refused only because a next-run consumer has not run yet: nothing is wrong, and no wait in this pass brings it.
     next_run: bool = False
+    # Refused because the old value was used after the soak: a reader still on it, or a copy someone else holds.
+    held_by_use: bool = False
 
 
 NON_STANDARD_READER = (
@@ -74,7 +76,7 @@ def usage_gate(
         if consumers_complete and consumers_cut_over and not live_copies:
             return GateDecision(True, NON_STANDARD_READER)
         return GateDecision(
-            False, "old credential is still in use; a consumer was missed"
+            False, "old credential is still in use; a consumer was missed", held_by_use=True
         )
     if reading.signal is Usage.FAILED:
         return GateDecision(

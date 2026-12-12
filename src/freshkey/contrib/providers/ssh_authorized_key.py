@@ -31,7 +31,8 @@ from ...gate import Usage, UsageReading
 from ...model import Location, SecretRecord
 from ...permissions import Grant
 from ...providers.base import Minted, Provider, sole_value
-from ...secret import RotationError, Secret
+from ...secret import RotationError, Secret, cli_error
+from . import argv_name, ssh_authorized_key_blocker
 
 
 def fingerprint(body: str) -> str:
@@ -42,11 +43,11 @@ def fingerprint(body: str) -> str:
 
 def ssm_document() -> str:
     """The SSM document that appends and removes a public key on the host."""
-    return installation.provider_settings("ssh_authorized_key")["document"]
+    return argv_name("ssh_authorized_key: document", installation.provider_settings("ssh_authorized_key")["document"])
 
 
 def login_user() -> str:
-    return installation.provider_settings("ssh_authorized_key")["login_user"]
+    return argv_name("ssh_authorized_key: login_user", installation.provider_settings("ssh_authorized_key")["login_user"])
 
 
 def public_body(private: Secret) -> str:
@@ -96,7 +97,7 @@ def login(address: str, host_key: str, private: Secret) -> subprocess.CompletedP
             )
             if added.returncode != 0:
                 raise RotationError(
-                    f"ssh-add refused the new key: {added.stderr.strip()[:160]}"
+                    f"ssh-add refused the new key: {cli_error(added.stderr, [private.reveal()])}"
                 )
             return subprocess.run(
                 [
@@ -115,6 +116,7 @@ def login(address: str, host_key: str, private: Secret) -> subprocess.CompletedP
                     "StrictHostKeyChecking=yes",
                     "-o",
                     "ConnectTimeout=15",
+                    "--",
                     f"{login_user()}@{address}",
                     "true",
                 ],
@@ -147,11 +149,8 @@ class SshAuthorizedKey(Provider):
 
     def __init__(self, credential, ctx):
         super().__init__(credential, ctx)
-        missing = [k for k in ("instance", "address") if k not in credential.provider]
-        if missing:
-            raise RotationError(
-                f"{credential.id}: ssh_authorized_key needs provider.{', provider.'.join(missing)}"
-            )
+        if problem := ssh_authorized_key_blocker(credential):
+            raise RotationError(f"{credential.id}: {problem}")
         self.instance = str(credential.provider["instance"])
         self.address = str(credential.provider["address"])
 
@@ -211,7 +210,7 @@ class SshAuthorizedKey(Provider):
         result = login(self.address, minted.handle["host_key"], minted.values["token"])
         if result.returncode != 0:
             raise RotationError(
-                f"ssh {login_user()}@{self.address} with the new key exited {result.returncode}: {result.stderr.strip()[:160]}"
+                f"ssh {login_user()}@{self.address} with the new key exited {result.returncode}: {cli_error(result.stderr, [minted.values['token'].reveal()])}"
             )
         return [
             f"new key {minted.handle['fingerprint']}: ssh {login_user()}@{self.address} true succeeded"

@@ -12,7 +12,7 @@ import httpx
 from .events import RotationEvent
 from .interfaces import SecretStore
 from .model import Location
-from .secret import RotationError
+from .secret import RotationError, require_https
 
 
 @dataclass
@@ -24,6 +24,7 @@ class WebhookSink:
 
     def _post(self, document: dict) -> None:
         url = self.store.get_secret(self.url).value
+        require_https(url.reveal(), f"event webhook {self.url}")
         try:
             response = httpx.post(url.reveal(), json=document, timeout=30)
         except httpx.HTTPError as error:

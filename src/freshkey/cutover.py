@@ -33,7 +33,7 @@ from .model import Location
 from .store import capabilities_at, resolved_value, topology_locations
 from .reach_map import ReachMap, ReachMapStale
 from .registry import Credential
-from .secret import RotationError, shown
+from .secret import RotationError, cli_error, shown
 
 RENDER_API = "https://api.render.com/v1"
 # The runner's clock may run ahead of Render's; a deploy this much older than the POST is still the one it created.
@@ -146,7 +146,7 @@ def _cli_json(args: list[str]) -> object:
     )
     if result.returncode != 0:
         raise RotationError(
-            f"`{' '.join(args[:3])}` exited {result.returncode}: {result.stderr.strip()[:160]}"
+            f"`{' '.join(args[:3])}` exited {result.returncode}: {cli_error(result.stderr)}"
         )
     return json.loads(result.stdout or "null")
 

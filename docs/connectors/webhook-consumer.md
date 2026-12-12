@@ -26,7 +26,7 @@ consumers:
 | `sources` | yes | The locations the service reads. Their key names must be distinct. |
 | `pickup_url` | yes | An `https://` URL freshkey POSTs to. |
 | `status_url` | yes | An `https://` URL freshkey GETs. |
-| `token` | no | The store location of a bearer token both requests send. |
+| `token` | no | The store location of a bearer token both requests send. It must hold a literal value: a reference is refused, so whoever can write that location cannot choose which secret is sent. |
 
 ## The contract
 

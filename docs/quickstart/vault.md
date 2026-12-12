@@ -9,10 +9,10 @@ To try it without a real Vault, run `vault server -dev`. It serves plain http on
 ## 1. Install
 
 ```bash
-uv tool install freshkey        # or: pipx install freshkey, or pip install freshkey
+uv tool install 'freshkey==0.3.4'        # or: pipx install 'freshkey==0.3.4', or pip install 'freshkey==0.3.4'
 ```
 
-From source: `uv tool install 'git+https://github.com/Wellocution/freshkey'`. The Vault store needs no extra.
+From source: `uv tool install 'git+https://github.com/Wellocution/freshkey@v0.3.4'`. The Vault store needs no extra.
 
 ## 2. Put the values in Vault
 

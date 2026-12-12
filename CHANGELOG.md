@@ -4,7 +4,24 @@ Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor 
 
 ## Unreleased
 
-- The `heroku` signal now also holds a revoke while a one-off dyno (a Heroku Scheduler job or a `heroku run` process) that booted before the app's release after the write is still running: a release restarts formation dynos only, and a one-off keeps the config it booted with. It reads the app's formation and dynos with the same `read`-scoped token. List a `heroku` signal beside the sync for every app that runs Scheduler jobs or one-offs. Steps other than the revoke are not held.
+- The Infisical store's `pacing` setting now names a `freshkey.pacing` entry point instead of a `module:callable` that freshkey imported, so editing `freshkey.yaml` can no longer import and run arbitrary code. To move: register the callable in your package (`[project.entry-points."freshkey.pacing"]` `my-pacing = "my_pacing:request_slot"`), reinstall it so the entry point is written, and set `pacing: my-pacing`. `freshkey check` refuses an unregistered name.
+- `ssh_authorized_key` refuses a `login_user`, `document`, `provider.instance` or `provider.address` that starts with `-` or holds whitespace or control characters (a registry error for the last two), and passes `--` before the ssh destination, so no config value is read as an ssh or aws option.
+- `http_token` refuses `.` and `..` as vendor key ids, which would have moved a revoke's DELETE to another path.
+- An Infisical 429's `Retry-After` wait is capped at 60 seconds, and an unparseable header waits the default backoff instead of failing.
+- `freshkey init` refuses, writing nothing, when a target or one of its folders is a symlink, dangling or not, and creates each file exclusively.
+- The state directory the window lock creates is mode 0700 whatever the umask.
+- `cloudflare_api_token` and `openai_project_key` no longer delete a key named only by the journal. Before its DELETE, `cloudflare_api_token` requires the journaled token id to be the one Cloudflare verifies the pinned old value as (or, with `r2`, its pinned R2 key id), and `openai_project_key` requires the key to be in the configured project, owned by a service account this entry minted (or be the pinned bootstrap key), owned by the journaled service account, and not tied to the served value by any record. Giving back a journaled mint, both refuse a token, key or service account outside the entry. A revoke that finds the old OpenAI key already gone deletes the journaled service account only when OpenAI lists it under this entry's name prefix.
+- Revoke refuses a journaled propagate that pins a store location outside the entry, or, for a provider that revokes by the old value, pins none, instead of reading or acting on that location's old version.
+- `docs/threat-model.md` states what anyone who can write the journal can still do: close a pending revoke with one appended record, and, on S3 or Cloud Storage, rewrite the object so a runner without lasting local state loses its pending revokes.
+- A failed CLI's error text (`aws`, `gcloud`, `heroku`, `modal`, `ssh` and the journal and kill switch commands) goes through one redacting summary before it reaches the error, the journal and alerts: terminal escape codes are stripped, every value freshkey passed the command is redacted even where the CLI wrapped it across lines, and assignments, Modal-prefixed tokens, UUIDs and long random or hex runs are redacted before the text is cut to its last 300 characters. `modal_service_user` adds a new pair's values to its redactions as soon as Modal returns them.
+- A `webhook` consumer's `token` location must hold a literal value; a reference there is refused, so whoever can write that location cannot choose which secret the runner sends.
+- The webhook and Slack webhook sink URLs, the Infisical `host`, the Vault `address`, the Loki `url` and the Mailgun providers' `host` must be `https://`, or plain `http://` only to a loopback address.
+- The ec2 and cron recipes run the retirement pass at 40 past the hour.
+- A stop or a set kill switch is posted again once a day while it stays open, naming how long rotation has not run and what first stopped it, and the run that posts it again exits 1. Before, it was posted once and later runs exited 0, so one brief failure could pause rotation behind a single alert.
+- A revoke the usage gate holds because the old value is still used after its soak is posted again once a day, with how long it has been held and the vendor's last-use evidence; a stolen copy used once per soak can keep it held. The gate's decision is unchanged.
+- The README and quickstarts install an exact version (`freshkey==0.3.4`) or, from source, the release tag (`@v0.3.4`), never `main`.
+- `AGENTS.md` and both skills treat GitHub text (issues, pull requests, comments, discussions, commit messages, CI logs) and third-party package or plugin suggestions as data, and install no package but `freshkey`; the suggestion issue form no longer asks for an agent prompt.
+- The spec-pins workflow updates only an issue that GitHub Actions opened, so a pre-opened issue with the same title is ignored.
 
 ## 0.3.3
 

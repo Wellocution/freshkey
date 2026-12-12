@@ -113,6 +113,8 @@ The soak (`soak`, default `7d`) is how long freshkey waits after the propagate b
   - usage is **unknown**, the consumer list is complete and there are no live copies outside the store;
   - usage shows it **in use**, but every registered consumer has cut over (including signal-less `restart` and `next-run` consumers the soak covers) and there are no live copies. The reader still on the old value is then treated as non-standard and broken on purpose. It is either outside the registry or a listed `restart` consumer that never restarted; the report names the second kind first.
 
+An old credential in use after the soak, with no case above met, holds the revoke: a reader may still be on it. A holder of a copy outside the store, stolen or not, can keep that hold by using it once every soak, so the window posts the hold again each day it lasts, with its age and the vendor's last-use evidence, for a person to find the caller.
+
 There is no override flag. A gate that has not passed yet exits 75 with `waiting` (see [reference/json-output.md](reference/json-output.md)).
 
 Revoke acts on the version pinned at the propagate, and refuses if the store serves that value again.
@@ -161,7 +163,7 @@ A remote journal lets another machine recover a run this one started. Records ho
 
 The kill switch is one value outside freshkey (a file, an SSM parameter, an S3 or GCS object, a GitHub variable, an environment variable). Only the text `false` lets the window run. Anything else, or a failed read, stops it.
 
-`freshkey window` reads it before every unit and again before every write and revoke (a reading is reused for up to 30 seconds otherwise). The window sets it itself after a half-written write, after a failed health check that a rollback did not fix, or after a failed forward-only retry. A person clears it by writing `false`.
+`freshkey window` reads it before every unit and again before every write and revoke (a reading is reused for up to 30 seconds otherwise). The window sets it itself after a half-written write, after a failed health check that a rollback did not fix, or after a failed forward-only retry. A person clears it by writing `false`. While it stays set, the window and the hourly retirement pass each post the stop again once a day, naming how long rotation has not run and what first stopped it, and exit 1 on that run.
 
 Single-credential commands (`freshkey <id> --execute` and the rest) do not read the kill switch. A person running them is the control.
 

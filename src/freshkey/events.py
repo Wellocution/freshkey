@@ -5,7 +5,7 @@ import httpx
 
 from .interfaces import SecretStore
 from .model import Location
-from .secret import RotationError
+from .secret import RotationError, require_https
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,7 @@ class SlackWebhookSink:
 
     def summary(self, text: str) -> None:
         url = self.store.get_secret(self.webhook).value
+        require_https(url.reveal(), f"Slack webhook {self.webhook}")
         try:
             response = httpx.post(url.reveal(), json={"text": text}, timeout=30)
         except httpx.HTTPError as error:

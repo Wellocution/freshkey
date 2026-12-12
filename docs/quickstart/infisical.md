@@ -9,10 +9,10 @@ Infisical is freshkey's first-class store: it is what freshkey runs on in produc
 ## 1. Install
 
 ```bash
-uv tool install freshkey        # or: pipx install freshkey, or pip install freshkey
+uv tool install 'freshkey==0.3.4'        # or: pipx install 'freshkey==0.3.4', or pip install 'freshkey==0.3.4'
 ```
 
-From source: `uv tool install 'git+https://github.com/Wellocution/freshkey'`. The Infisical store needs no extra; it calls the `infisical` CLI only to get a token.
+From source: `uv tool install 'git+https://github.com/Wellocution/freshkey@v0.3.4'`. The Infisical store needs no extra; it calls the `infisical` CLI only to get a token.
 
 ## 2. The values
 

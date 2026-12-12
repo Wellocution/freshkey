@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
 """`freshkey init`: writes the local quickstart installation into the working directory: `freshkey.yaml`,
 `registry.yaml` with one token at `freshkey demo-vendor`, the two `.env` files holding the demo vendor's fixed demo strings (mode 0600) and the kill switch file `paused`. `freshkey check --strict`
-passes on it at once. It refuses, writing nothing, when any of those files exists. Offline: it reads no config and
+passes on it at once. It refuses, writing nothing, when anything (a dangling symlink included) is at one of those paths or a folder on the way is a symlink. Offline: it reads no config and
 reaches no network. Exits 0 when written and 1 when refused."""
 
 import argparse
+import os
 import sys
 from importlib.resources import files
 from pathlib import Path
@@ -33,17 +34,25 @@ def contents() -> dict[str, tuple[str, int | None]]:
     }
 
 
+def occupied(folder: Path, name: str) -> list[str]:
+    """`name` if anything, a dangling symlink included, is at its path, and each of its folders that is a symlink."""
+    parts = Path(name).parts
+    folders = [Path(*parts[:end]) for end in range(1, len(parts))]
+    return [str(part) for part in folders if (folder / part).is_symlink()] + (
+        [name] if os.path.lexists(folder / name) else []
+    )
+
+
 def write(folder: Path) -> list[str]:
     planned = contents()
-    present = [name for name in planned if (folder / name).exists()]
+    present = sorted({path for name in planned for path in occupied(folder, name)})
     if present:
         raise FileExistsError(f"{folder} already has {', '.join(present)}; nothing written. Run init in an empty folder")
     for name, (text, mode) in planned.items():
         target = folder / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text)
-        if mode is not None:
-            target.chmod(mode)
+        with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode or 0o666), "w") as file:
+            file.write(text)
     return list(planned)
 
 
