@@ -21,6 +21,9 @@ from ...providers import mint_intent
 from ...providers.base import Minted, Provider, retry_until
 
 KEYS = ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET")
+TOKEN_SHAPED = re.compile(r"\b(?:ak|as|wk)-[A-Za-z0-9]+")
+BOX_DRAWING = re.compile("[\u2500-\u257f]")
+ERROR_TEXT_LIMIT = 300
 
 
 def grantable(roles):
@@ -127,6 +130,7 @@ class ModalServiceUser(Provider):
             if not key.startswith("MODAL_")
         }
         env.update({key: value.reveal() for key, value in pair.items()})
+        self.revealed = getattr(self, "revealed", set()) | {value.reveal() for value in pair.values()}
         env.update(NO_COLOR="1", TERM="dumb", COLUMNS="240")
         try:
             return subprocess.run(
@@ -142,11 +146,17 @@ class ModalServiceUser(Provider):
                 "Modal CLI unavailable or timed out; output suppressed"
             ) from None
 
+    def error_text(self, stderr):
+        text = " ".join(BOX_DRAWING.sub(" ", stderr).split())
+        for value in sorted(getattr(self, "revealed", ()), key=len, reverse=True):
+            text = text.replace(value, "<redacted>")
+        return TOKEN_SHAPED.sub("<token>", text)[-ERROR_TEXT_LIMIT:] or "no error text"
+
     def checked(self, pair, *args):
         result = self.command(pair, *args)
         if result.returncode:
             raise RotationError(
-                f"Modal {args[0]} failed ({result.returncode}); output suppressed"
+                f"Modal {' '.join(arg for arg in args[:3] if not arg.startswith('-'))} failed ({result.returncode}): {self.error_text(result.stderr)}"
             )
         return result.stdout
 
