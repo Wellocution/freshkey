@@ -50,6 +50,15 @@ def resolved_value(store: SecretStore, location: Location) -> Secret:
     return value
 
 
+def literal_value(store: SecretStore, location: Location) -> Secret:
+    """A value freshkey sends to a host the registry chose: never a reference, which would let whoever writes
+    `location` choose which secret is sent."""
+    value = store.get_secret(location).value
+    if store.reference_target(location, value) is not None:
+        raise RotationError(f"{location} must hold a literal value, not a reference")
+    return value
+
+
 def changed_locations(store: SecretStore, before: dict[Location, str]) -> list[Location]:
     """Locations no longer serving the fingerprint they held before a write; all of them when a read fails."""
     try:

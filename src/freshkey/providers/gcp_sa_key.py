@@ -18,9 +18,9 @@ from .. import state
 from ..gate import Usage, UsageReading
 from ..model import Location, SecretRecord
 from ..store import is_reference, resolved_value
-from ..secret import RotationError, Secret, shown
+from ..secret import RotationError, Secret, cli_error, require_https, shown
 from ..permissions import Grant, engine_field, project_of
-from .base import DisableThenDelete, Minted, Provider, require_https, retry_until
+from .base import DisableThenDelete, Minted, Provider, retry_until
 from . import GCP_SA_KEY
 
 KEY_PERMISSIONS = (
@@ -72,7 +72,7 @@ def gcloud(*args: str, runner: bool = False) -> str:
     )
     if result.returncode != 0:
         raise RotationError(
-            f"gcloud {' '.join(args[:4])} failed: {result.stderr.strip()[:200]}"
+            f"gcloud {' '.join(args[:4])} failed: {cli_error(result.stderr)}"
         )
     return result.stdout
 

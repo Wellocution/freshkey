@@ -16,14 +16,11 @@ from ...consumers import missing_pickups
 from ...gate import GateDecision, Usage, UsageReading
 from ...model import Location
 from ...store import resolved_value
-from ...secret import RotationError, Secret
+from ...secret import RotationError, Secret, cli_error
 from ...providers import mint_intent
 from ...providers.base import Minted, Provider, retry_until
 
 KEYS = ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET")
-TOKEN_SHAPED = re.compile(r"\b(?:ak|as|wk)-[A-Za-z0-9]+")
-BOX_DRAWING = re.compile("[\u2500-\u257f]")
-ERROR_TEXT_LIMIT = 300
 
 
 def grantable(roles):
@@ -130,7 +127,7 @@ class ModalServiceUser(Provider):
             if not key.startswith("MODAL_")
         }
         env.update({key: value.reveal() for key, value in pair.items()})
-        self.revealed = getattr(self, "revealed", set()) | {value.reveal() for value in pair.values()}
+        self.reveals(pair.values())
         env.update(NO_COLOR="1", TERM="dumb", COLUMNS="240")
         try:
             return subprocess.run(
@@ -146,11 +143,11 @@ class ModalServiceUser(Provider):
                 "Modal CLI unavailable or timed out; output suppressed"
             ) from None
 
+    def reveals(self, values):
+        self.revealed = getattr(self, "revealed", set()) | {value.reveal() for value in values}
+
     def error_text(self, stderr):
-        text = " ".join(BOX_DRAWING.sub(" ", stderr).split())
-        for value in sorted(getattr(self, "revealed", ()), key=len, reverse=True):
-            text = text.replace(value, "<redacted>")
-        return TOKEN_SHAPED.sub("<token>", text)[-ERROR_TEXT_LIMIT:] or "no error text"
+        return cli_error(stderr, getattr(self, "revealed", ())) or "no error text"
 
     def checked(self, pair, *args):
         result = self.command(pair, *args)
@@ -281,6 +278,7 @@ class ModalServiceUser(Provider):
                 KEYS[0]: Secret(data["token_id"]),
                 KEYS[1]: Secret(data["token_secret"]),
             }
+            self.reveals(pair.values())
             for environment, role in self.config()["roles"].items():
                 self.checked(
                     self.manager(),

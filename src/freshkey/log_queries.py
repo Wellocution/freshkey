@@ -27,7 +27,7 @@ from . import grant_checks
 from .interfaces import SecretStore
 from .model import Location
 from .permissions import Grant, Permissions
-from .secret import RotationError
+from .secret import RotationError, require_https
 from .store import resolved_value
 
 if TYPE_CHECKING:
@@ -176,6 +176,7 @@ def cloudwatch_logs(store: SecretStore, config: dict, tables) -> CloudWatchLogs:
 def loki(store: SecretStore, config: dict, tables) -> Loki:
     if ("username" in config) != ("password" in config):
         raise RotationError("loki usage source: username and password go together")
+    require_https(config["url"], "loki usage source url")
     return Loki(
         store,
         httpx.Client(base_url=config["url"].rstrip("/") + "/", timeout=QUERY_TIMEOUT_S),

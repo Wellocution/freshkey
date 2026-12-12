@@ -7,7 +7,7 @@ import subprocess
 import sys
 import traceback
 
-from .secret import RotationError, shown
+from .secret import RotationError, cli_error, shown
 
 RUNNER_ENV = "FRESHKEY_HEADLESS"
 AWS_CREDENTIAL_VARS = (
@@ -85,6 +85,6 @@ def aws_json(*args: str) -> dict:
     result = aws(*args)
     if result.returncode != 0:
         raise RotationError(
-            f"aws {' '.join(args[:2])} failed: {result.stderr.strip()[:200]}"
+            f"aws {' '.join(args[:2])} failed: {cli_error(result.stderr)}"
         )
     return json.loads(result.stdout or "{}")

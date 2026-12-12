@@ -17,7 +17,7 @@ import httpx
 from ...gate import Usage, UsageReading
 from ...model import Location, SecretRecord
 from ...providers.base import Minted, Provider, sole_value
-from ...secret import RotationError, Secret
+from ...secret import RotationError, Secret, require_https
 from ...store import resolved_value
 
 PATH = "/v5/accounts/http_signing_key"
@@ -32,9 +32,9 @@ class MailgunSigningKey(Provider):
 
     def __init__(self, credential, ctx):
         super().__init__(credential, ctx)
-        self.http = httpx.Client(
-            base_url=credential.provider.get("host", "https://api.mailgun.net"), timeout=30
-        )
+        host = credential.provider.get("host", "https://api.mailgun.net")
+        require_https(host, f"{credential.id}: provider.host")
+        self.http = httpx.Client(base_url=host, timeout=30)
         self.keys = [
             loc for loc in credential.locations if not loc.key.endswith("_PREVIOUS")
         ]

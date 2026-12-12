@@ -25,7 +25,7 @@ secret_store:
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `address` | yes | Vault's base URL. |
+| `address` | yes | Vault's base URL: `https://`, or plain `http://` only to a loopback address. |
 | `namespace` | no | Sent as `X-Vault-Namespace` (Vault Enterprise and HCP). |
 | `auth.method` | yes | `token` or `approle`. |
 | `auth.token_env` | with `token` | The environment variable holding the token. |

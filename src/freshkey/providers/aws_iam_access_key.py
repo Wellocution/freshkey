@@ -11,7 +11,7 @@ from ..ambient import aws_json
 from ..cutover import parse_time
 from ..gate import GateDecision, Usage, UsageReading
 from ..model import Location, SecretRecord
-from ..secret import RotationError, Secret
+from ..secret import RotationError, Secret, cli_error
 from ..permissions import Grant, engine_field
 from ..runner import read_current
 from .base import DisableThenDelete, Minted, Provider, retry_until
@@ -187,7 +187,7 @@ class AwsIamAccessKey(DisableThenDelete, Provider):
         )
         if result.returncode != 0:
             raise RotationError(
-                f"new key: sts get-caller-identity failed for {self.verify_timeout_s:.0f}s: {result.stderr.strip()[:160]}"
+                f"new key: sts get-caller-identity failed for {self.verify_timeout_s:.0f}s: {cli_error(result.stderr, [minted.values[self.secret_key].reveal()])}"
             )
         arn = json.loads(result.stdout)["Arn"]
         if ":user/" not in arn or arn.rsplit("/", 1)[-1] != minted.handle["user"]:

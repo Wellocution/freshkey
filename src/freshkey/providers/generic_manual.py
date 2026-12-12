@@ -9,9 +9,9 @@ import httpx
 
 from ..gate import Usage, UsageReading
 from ..model import Location, SecretRecord
-from ..secret import RotationError, Secret
+from ..secret import RotationError, Secret, require_https
 from ..store import resolved_value
-from .base import DisableThenDelete, Minted, Provider, require_https
+from .base import DisableThenDelete, Minted, Provider
 
 PERSON_ATTESTED = "person-attested, not checked at the vendor"
 

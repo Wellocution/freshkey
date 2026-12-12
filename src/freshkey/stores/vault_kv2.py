@@ -19,7 +19,7 @@ import httpx
 from .. import grant_checks
 from ..model import Location, SecretRecord, VersionRecord
 from ..permissions import Grant, Permissions
-from ..secret import RotationError, Secret, shown
+from ..secret import RotationError, Secret, require_https, shown
 from ..store import NoTopology
 from .batching import (
     CONFLICT_ATTEMPTS,
@@ -240,6 +240,7 @@ def _token(client: httpx.Client, auth: dict, base: Path) -> str:
 def from_settings(config: dict, base: Path) -> VaultKv2Store:
     """`address`, optional `namespace`, `auth` ({method: token, token_env | token_file} or {method: approle,
     role_id_env, secret_id_env, mount}) and `environments` ({env: {mount, prefix}})."""
+    require_https(config["address"], "vault-kv2 address")
     headers = {"X-Vault-Namespace": config["namespace"]} if config.get("namespace") else {}
     client = httpx.Client(base_url=config["address"], headers=headers, timeout=30, transport=_Transport())
     client.headers["X-Vault-Token"] = _token(client, config["auth"], base)

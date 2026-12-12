@@ -14,7 +14,7 @@ import httpx
 from . import gcs, grant_checks
 from .ambient import aws
 from .permissions import Grant, Permissions
-from .secret import RotationError, Secret
+from .secret import RotationError, Secret, cli_error
 
 PAUSED = "true"
 
@@ -76,7 +76,7 @@ class S3ObjectKillSwitch:
                 "s3api", "get-object", "--bucket", bucket, "--key", key, "--region", self.region, str(body)
             )
             if result.returncode != 0:
-                raise RotationError(f"kill switch {self.name} unreadable: {result.stderr.strip()[:160]}")
+                raise RotationError(f"kill switch {self.name} unreadable: {cli_error(result.stderr)}")
             return says_paused(body.read_text())
 
     def pause(self) -> None:
@@ -88,7 +88,7 @@ class S3ObjectKillSwitch:
                 "s3api", "put-object", "--bucket", bucket, "--key", key, "--region", self.region, "--body", str(body)
             )
         if result.returncode != 0:
-            raise RotationError(f"setting the kill switch {self.name} failed: {result.stderr.strip()[:160]}")
+            raise RotationError(f"setting the kill switch {self.name} failed: {cli_error(result.stderr)}")
 
 
 @dataclass

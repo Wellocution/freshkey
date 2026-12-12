@@ -26,7 +26,7 @@ from ..model import (
     SecretRecord,
     VersionRecord,
 )
-from ..secret import RotationError, Secret
+from ..secret import RotationError, Secret, require_https
 from . import INFISICAL
 
 BATCH_PATH = "/api/v3/secrets/batch/raw"
@@ -50,7 +50,10 @@ def configured_project() -> str | None:
 
 
 def configured_host() -> str | None:
-    return installation.infisical_settings().get("host")
+    host = installation.infisical_settings().get("host")
+    if host:
+        require_https(host, "infisical host")
+    return host
 
 
 def wait_out_429(header: str | None, fallback: float) -> None:

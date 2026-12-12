@@ -17,7 +17,7 @@ event_sink:
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `type` | yes | `slack-webhook`. |
-| `webhook` | yes | Store location of the incoming webhook URL. |
+| `webhook` | yes | Store location of the incoming webhook URL: `https://`, or plain `http://` only to a loopback address. |
 
 ## API calls
 

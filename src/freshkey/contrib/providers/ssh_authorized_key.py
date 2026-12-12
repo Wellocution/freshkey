@@ -31,7 +31,7 @@ from ...gate import Usage, UsageReading
 from ...model import Location, SecretRecord
 from ...permissions import Grant
 from ...providers.base import Minted, Provider, sole_value
-from ...secret import RotationError, Secret
+from ...secret import RotationError, Secret, cli_error
 from . import argv_name, ssh_authorized_key_blocker
 
 
@@ -97,7 +97,7 @@ def login(address: str, host_key: str, private: Secret) -> subprocess.CompletedP
             )
             if added.returncode != 0:
                 raise RotationError(
-                    f"ssh-add refused the new key: {added.stderr.strip()[:160]}"
+                    f"ssh-add refused the new key: {cli_error(added.stderr, [private.reveal()])}"
                 )
             return subprocess.run(
                 [
@@ -210,7 +210,7 @@ class SshAuthorizedKey(Provider):
         result = login(self.address, minted.handle["host_key"], minted.values["token"])
         if result.returncode != 0:
             raise RotationError(
-                f"ssh {login_user()}@{self.address} with the new key exited {result.returncode}: {result.stderr.strip()[:160]}"
+                f"ssh {login_user()}@{self.address} with the new key exited {result.returncode}: {cli_error(result.stderr, [minted.values['token'].reveal()])}"
             )
         return [
             f"new key {minted.handle['fingerprint']}: ssh {login_user()}@{self.address} true succeeded"

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from . import grant_checks
 from .ambient import aws
 from .permissions import Grant, Permissions
-from .secret import RotationError
+from .secret import RotationError, cli_error
 
 
 @dataclass
@@ -19,7 +19,7 @@ class SsmParameterKillSwitch:
         )
         if result.returncode != 0:
             raise RotationError(
-                f"kill switch {self.name} unreadable: {result.stderr.strip()[:160]}"
+                f"kill switch {self.name} unreadable: {cli_error(result.stderr)}"
             )
         return (
             json.loads(result.stdout)["Parameter"]["Value"].strip().lower() != "false"
@@ -48,7 +48,7 @@ class SsmParameterKillSwitch:
         )
         if result.returncode != 0:
             raise RotationError(
-                f"setting the kill switch {self.name} failed: {result.stderr.strip()[:160]}"
+                f"setting the kill switch {self.name} failed: {cli_error(result.stderr)}"
             )
 
 
