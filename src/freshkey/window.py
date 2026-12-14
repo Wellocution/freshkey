@@ -444,6 +444,12 @@ def unit_stop(outcome: Outcome, why: str) -> None:
     outcome.status, outcome.stop, outcome.reason = "stopped", False, why
 
 
+def recovered(outcome: Outcome) -> None:
+    """A step whose retried deploys and pickups passed went through; its first failure stays as a note."""
+    outcome.actions.append("redeployed")
+    outcome.status, outcome.reason = "done", f"first deploys or pickups failed, the retry passed: {outcome.reason}"
+
+
 def stopped_after_write(
     unit: Unit,
     actions: list[str],
@@ -2454,7 +2460,7 @@ class Window:
                     f"{unit.label}: its old value may no longer authenticate and the forward deploy failed again"
                 )
             else:
-                outcome.actions.append("redeployed")
+                recovered(outcome)
 
     def _release_titles(self, unit: Unit) -> str:
         return " and ".join(
@@ -2616,7 +2622,8 @@ class Window:
         if failed:
             self.halt(f"{unit.label}: the swap cannot go back and its deploys or pickups failed again")
         else:
-            outcome.actions.append("redeployed")
+            record_pickup(self.ctx, unit, step)
+            recovered(outcome)
 
     def _confirm_swap_back(self, unit: Unit, outcome: Outcome) -> None:
         last = dual_key.last_step(unit.location)

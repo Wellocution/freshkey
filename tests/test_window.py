@@ -4485,7 +4485,7 @@ def test_a_unit_whose_old_value_may_be_dead_retries_its_forward_deploy_once(
     assert "not rolled back" in served.reason and why in served.reason
     assert value_of(world, "served") != "old-value"
     assert world.signals.triggered == [SERVICE, SERVICE]
-    assert ("redeployed" in served.actions) == (retry == "live")
+    assert ("redeployed" in served.actions) == (served.status == "done") == (retry == "live")
     assert bool(result["paused"]) == bool(world.switch["set"]) == (retry == "build_failed")
 
 
@@ -4607,7 +4607,13 @@ def test_a_failed_overlap_swap_retries_its_deploy_once_and_halts_if_that_fails(
     assert len(swap_deploys) == 2
     assert "rolled back" not in outcome.actions and "overlap partial" in outcome.reason
     assert world.fake.get_secret(key).value.reveal() != "original"
-    assert ("redeployed" in outcome.actions) == retry_lands
+    assert ("redeployed" in outcome.actions) == (outcome.status == "done") == retry_lands
+    swap = window.dual_key.last_step(key)
+    picked_up = any(
+        r.get("action") == "post-dual-key" and r.get("step_id") == window.state.record_id(swap)
+        for r in window.state.read_all()
+    )
+    assert picked_up == retry_lands
     assert bool(result["paused"]) == bool(world.switch["set"]) == (not retry_lands)
 
 

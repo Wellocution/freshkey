@@ -7,10 +7,10 @@ You need Python 3.12 or later, a cluster, a kubeconfig context whose user signs 
 ## 1. Install
 
 ```bash
-uv tool install 'freshkey==0.4.0'        # or: pipx install 'freshkey==0.4.0', or pip install 'freshkey==0.4.0'
+uv tool install 'freshkey==0.4.1'        # or: pipx install 'freshkey==0.4.1', or pip install 'freshkey==0.4.1'
 ```
 
-From source: `uv tool install 'git+https://github.com/Wellocution/freshkey@v0.4.0'`. The Kubernetes store and rollout consumer need no extra.
+From source: `uv tool install 'git+https://github.com/Wellocution/freshkey@v0.4.1'`. The Kubernetes store and rollout consumer need no extra.
 
 ## 2. The Secret
 
