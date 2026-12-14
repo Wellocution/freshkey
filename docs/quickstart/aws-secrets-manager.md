@@ -7,10 +7,10 @@ You need Python 3.12 or later, the `aws` CLI on PATH, and an AWS login (profile,
 ## 1. Install
 
 ```bash
-uv tool install 'freshkey[aws]==0.4.0'        # or: pip install 'freshkey[aws]==0.4.0'
+uv tool install 'freshkey[aws]==0.4.1'        # or: pip install 'freshkey[aws]==0.4.1'
 ```
 
-From source: `uv tool install 'freshkey[aws] @ git+https://github.com/Wellocution/freshkey@v0.4.0'`.
+From source: `uv tool install 'freshkey[aws] @ git+https://github.com/Wellocution/freshkey@v0.4.1'`.
 
 The `aws` extra adds boto3 for the store. The IAM provider calls the `aws` CLI.
 

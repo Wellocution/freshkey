@@ -7,10 +7,10 @@ You need Python 3.12 or later, the `gcloud` CLI on PATH and signed in as you (ne
 ## 1. Install
 
 ```bash
-uv tool install 'freshkey[gcp]==0.4.0'        # or: pip install 'freshkey[gcp]==0.4.0'
+uv tool install 'freshkey[gcp]==0.4.1'        # or: pip install 'freshkey[gcp]==0.4.1'
 ```
 
-From source: `uv tool install 'freshkey[gcp] @ git+https://github.com/Wellocution/freshkey@v0.4.0'`.
+From source: `uv tool install 'freshkey[gcp] @ git+https://github.com/Wellocution/freshkey@v0.4.1'`.
 
 The `gcp` extra adds google-auth, used by the store and by the provider's verify step.
 

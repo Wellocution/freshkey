@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## 0.4.1
+
+- A prod step whose deploys or pickups failed, and whose one retry of them then passed (a dual-key swap with `overlap`, or a plain write whose old value may no longer authenticate), is now reported `done` with the first failure as a note, instead of `stopped` with "needs a person". The retried swap also journals its pickup, so a later pass does not repeat it.
+
 ## 0.4.0
 
 - The Infisical store's `pacing` setting now names a `freshkey.pacing` entry point instead of a `module:callable` that freshkey imported, so editing `freshkey.yaml` can no longer import and run arbitrary code. To move: register the callable in your package (`[project.entry-points."freshkey.pacing"]` `my-pacing = "my_pacing:request_slot"`), reinstall it so the entry point is written, and set `pacing: my-pacing`. `freshkey check` refuses an unregistered name.
