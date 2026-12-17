@@ -21,6 +21,11 @@ from ...providers import mint_intent
 from ...providers.base import Minted, Provider, retry_until
 
 KEYS = ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET")
+NEW_USER_VISIBLE_S = 60
+
+
+class UserNotVisibleYet(RotationError):
+    """Modal answered a role change on a service user it had just created with "Could not find Service User"."""
 
 
 def grantable(roles):
@@ -157,6 +162,15 @@ class ModalServiceUser(Provider):
             )
         return result.stdout
 
+    def set_role(self, name, environment, role):
+        args = ("workspace", "service-users", "set-role", name, environment, role)
+        result = self.command(self.manager(), *args)
+        if result.returncode:
+            kind = UserNotVisibleYet if "Could not find Service User" in result.stderr else RotationError
+            raise kind(
+                f"Modal workspace service-users set-role failed ({result.returncode}): {self.error_text(result.stderr)}"
+            )
+
     def authenticates(self, pair):
         result = self.command(pair, "token", "info")
         if result.returncode:
@@ -280,14 +294,10 @@ class ModalServiceUser(Provider):
             }
             self.reveals(pair.values())
             for environment, role in self.config()["roles"].items():
-                self.checked(
-                    self.manager(),
-                    "workspace",
-                    "service-users",
-                    "set-role",
-                    name,
-                    environment,
-                    role,
+                retry_until(
+                    NEW_USER_VISIBLE_S,
+                    lambda environment=environment, role=role: self.set_role(name, environment, role),
+                    retry_on=(UserNotVisibleYet,),
                 )
             user = self.user_for(self.users(), pair)
             if user["name"] != name or pair[KEYS[0]].reveal() == old["token_id"]:

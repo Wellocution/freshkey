@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## 0.4.2
+
+- `modal_service_user` waits up to 60 seconds for Modal to find a service user it has just created: a `set-role` that Modal answers with "Could not find Service User" is retried, where it used to fail the mint. Any other `set-role` error still fails it at once.
+
 ## 0.4.1
 
 - A prod step whose deploys or pickups failed, and whose one retry of them then passed (a dual-key swap with `overlap`, or a plain write whose old value may no longer authenticate), is now reported `done` with the first failure as a note, instead of `stopped` with "needs a person". The retried swap also journals its pickup, so a later pass does not repeat it.
