@@ -7,11 +7,11 @@ You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/), and two termina
 ## 1. Install
 
 ```bash
-uv tool install 'freshkey==0.4.1'
+uv tool install 'freshkey==0.4.2'
 freshkey --version
 ```
 
-To install from source instead: `uv tool install 'git+https://github.com/Wellocution/freshkey@v0.4.1'`. The core needs no extra; the other stores' extras are in the [README](../../README.md#install).
+To install from source instead: `uv tool install 'git+https://github.com/Wellocution/freshkey@v0.4.2'`. The core needs no extra; the other stores' extras are in the [README](../../README.md#install).
 
 ## 2. Start the demo vendor
 
