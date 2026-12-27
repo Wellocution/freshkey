@@ -1664,7 +1664,7 @@ def outcome_of(state_: WriteDue | PickupDue | RecoveryDue | Outcome) -> Outcome:
 
 
 DEFERRED = "hourly-step-deferred"
-STARVED_AFTER = 3
+STARVED_AFTER = 6
 
 
 def written_by(items: list[list]) -> dict[str, set[str]]:

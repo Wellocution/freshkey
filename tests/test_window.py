@@ -4015,6 +4015,21 @@ def test_a_split_hourly_write_sends_the_shortest_pickup_paths_first(world, monke
     assert "0:20:00 (test path), 0:25:00 left" in left.reason
 
 
+def test_a_step_deferred_hour_after_hour_alerts_once_on_the_sixth_pass(world):
+    unit = window.Unit(
+        cli.registry.credential(from_document(REGISTRY), "dev-r3"), "dev"
+    )
+    outcomes = []
+    for _ in range(7):
+        outcomes.append(window.record_deferral(world.ctx, unit, "revoke", "no time"))
+        world.clock.offset += timedelta(hours=1)
+    assert [outcome.status for outcome in outcomes] == ["waiting"] * 5 + [
+        "starved",
+        "waiting",
+    ]
+    assert not any(outcome.stop for outcome in outcomes)
+
+
 @pytest.mark.real_cutover
 def test_a_dual_key_whose_soak_ends_past_the_window_stop_never_pauses_it_and_plain_units_rotate(
     world, monkeypatch
