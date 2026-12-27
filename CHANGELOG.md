@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/). Before 1.0, a minor version may change the config, the registry or the `--json` documents; the entry says how to move.
 
+## 0.4.3
+
+- The hourly retirement pass alerts (`starved`) once it has left the same step for lack of time six passes in a row, up from three. A busy daily window can defer a step for a few hours with nothing for a person to do; one that stays stuck still alerts the same day.
+
 ## 0.4.2
 
 - `modal_service_user` waits up to 60 seconds for Modal to find a service user it has just created: a `set-role` that Modal answers with "Could not find Service User" is retried, where it used to fail the mint. Any other `set-role` error still fails it at once.
